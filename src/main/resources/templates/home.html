@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Draftwell</title>
+  <th:block th:replace="~{sl/layout :: theme-script}"></th:block>
+  <th:block th:replace="~{sl/layout :: assets}"></th:block>
+</head>
+<body>
+<main style="display:flex;min-height:100vh;align-items:center;justify-content:center;padding:1rem">
+  <sl:card style="width:100%;max-width:32rem">
+    <sl:card-header>
+      <sl:card-title>Your site</sl:card-title>
+      <sl:card-description>Use this key in the URL of the public API.</sl:card-description>
+    </sl:card-header>
+    <sl:card-content>
+      <code id="site-key" th:text="${account.siteKey}">site-key</code>
+    </sl:card-content>
+    <sl:card-footer>
+      <form th:action="@{/logout}" method="post">
+        <sl:button type="submit" variant="outline">Sign out</sl:button>
+      </form>
+    </sl:card-footer>
+  </sl:card>
+</main>
+</body>
+</html>

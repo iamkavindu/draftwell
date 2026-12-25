@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Sign in · Draftwell</title>
+  <th:block th:replace="~{sl/layout :: theme-script}"></th:block>
+  <th:block th:replace="~{sl/layout :: assets}"></th:block>
+</head>
+<body>
+<main style="display:flex;min-height:100vh;align-items:center;justify-content:center;padding:1rem">
+  <sl:card style="width:100%;max-width:24rem">
+    <sl:card-header>
+      <sl:card-title>Sign in to Draftwell</sl:card-title>
+    </sl:card-header>
+    <sl:card-content style="display:flex;flex-direction:column;gap:0.75rem">
+      <sl:alert variant="destructive" th:if="${param.error}">
+        <sl:alert-description>This account is not allowed to sign in.</sl:alert-description>
+      </sl:alert>
+      <sl:alert th:if="${param.logout}">
+        <sl:alert-description>You have been signed out.</sl:alert-description>
+      </sl:alert>
+      <sl:button as="a" th:each="provider : ${providers}"
+                 th:href="@{/oauth2/authorization/{id}(id=${provider.id})}">
+        Sign in with <th:block th:text="${provider.name}">Provider</th:block>
+      </sl:button>
+    </sl:card-content>
+  </sl:card>
+</main>
+</body>
+</html>
