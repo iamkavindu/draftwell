@@ -13,50 +13,50 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 class SignInService {
 
-  static final String ACCESS_DENIED = "access_denied";
+    static final String ACCESS_DENIED = "access_denied";
 
-  private final AllowedSubjects allowedSubjects;
-  private final AppUserRepository users;
-  private final SiteRepository sites;
-  private final TransactionTemplate transaction;
+    private final AllowedSubjects allowedSubjects;
+    private final AppUserRepository users;
+    private final SiteRepository sites;
+    private final TransactionTemplate transaction;
 
-  SignInService(
-      AllowedSubjects allowedSubjects,
-      AppUserRepository users,
-      SiteRepository sites,
-      TransactionTemplate transaction) {
-    this.allowedSubjects = allowedSubjects;
-    this.users = users;
-    this.sites = sites;
-    this.transaction = transaction;
-  }
-
-  /**
-   * Checks the allowlist, then creates the user and their site on first sign-in.
-   *
-   * @throws OAuth2AuthenticationException if the subject is not allowed for the provider. Nothing
-   *     is written in that case.
-   */
-  void signIn(String provider, String subject, String email) {
-    if (!allowedSubjects.isAllowed(provider, subject)) {
-      throw new OAuth2AuthenticationException(
-          new OAuth2Error(ACCESS_DENIED, "This account is not allowed to sign in.", null));
+    SignInService(
+            AllowedSubjects allowedSubjects,
+            AppUserRepository users,
+            SiteRepository sites,
+            TransactionTemplate transaction) {
+        this.allowedSubjects = allowedSubjects;
+        this.users = users;
+        this.sites = sites;
+        this.transaction = transaction;
     }
-    if (users.findByProviderAndSubject(provider, subject).isPresent()) {
-      return;
-    }
-    try {
-      transaction.executeWithoutResult(status -> create(provider, subject, email));
-    } catch (DataIntegrityViolationException e) {
-      // A concurrent first sign-in of the same account won the race. That is fine.
-      if (users.findByProviderAndSubject(provider, subject).isEmpty()) {
-        throw e;
-      }
-    }
-  }
 
-  private void create(String provider, String subject, String email) {
-    AppUser user = users.save(new AppUser(provider, subject, email));
-    sites.save(new Site(user.getId(), SiteKeys.generate()));
-  }
+    /**
+     * Checks the allowlist, then creates the user and their site on first sign-in.
+     *
+     * @throws OAuth2AuthenticationException if the subject is not allowed for the provider. Nothing
+     *     is written in that case.
+     */
+    void signIn(String provider, String subject, String email) {
+        if (!allowedSubjects.isAllowed(provider, subject)) {
+            throw new OAuth2AuthenticationException(
+                    new OAuth2Error(ACCESS_DENIED, "This account is not allowed to sign in.", null));
+        }
+        if (users.findByProviderAndSubject(provider, subject).isPresent()) {
+            return;
+        }
+        try {
+            transaction.executeWithoutResult(status -> create(provider, subject, email));
+        } catch (DataIntegrityViolationException e) {
+            // A concurrent first sign-in of the same account won the race. That is fine.
+            if (users.findByProviderAndSubject(provider, subject).isEmpty()) {
+                throw e;
+            }
+        }
+    }
+
+    private void create(String provider, String subject, String email) {
+        AppUser user = users.save(new AppUser(provider, subject, email));
+        sites.save(new Site(user.getId(), SiteKeys.generate()));
+    }
 }

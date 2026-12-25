@@ -25,106 +25,104 @@ import org.springframework.stereotype.Component;
 @Component
 class MarkdownRenderer {
 
-  static final int EXCERPT_LENGTH = 200;
+    static final int EXCERPT_LENGTH = 200;
 
-  private static final List<Extension> EXTENSIONS = List.of(TablesExtension.create());
-  private static final Parser PARSER = Parser.builder().extensions(EXTENSIONS).build();
-  private static final HtmlRenderer HTML =
-      HtmlRenderer.builder().extensions(EXTENSIONS).escapeHtml(true).build();
+    private static final List<Extension> EXTENSIONS = List.of(TablesExtension.create());
+    private static final Parser PARSER = Parser.builder().extensions(EXTENSIONS).build();
+    private static final HtmlRenderer HTML =
+            HtmlRenderer.builder().extensions(EXTENSIONS).escapeHtml(true).build();
 
-  private static final PolicyFactory POLICY =
-      new HtmlPolicyBuilder()
-          .allowElements("p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "em", "strong")
-          .allowElements("code", "pre", "blockquote", "ul", "ol", "li", "a", "img")
-          .allowElements("table", "thead", "tbody", "tr", "th", "td")
-          // Relative addresses need no protocol and stay allowed.
-          .allowUrlProtocols("http", "https", "mailto")
-          .allowAttributes("href")
-          .onElements("a")
-          // Narrower than links: no mailto and nothing relative.
-          .allowAttributes("src")
-          .matching(Pattern.compile("(?i)https?://.*"))
-          .onElements("img")
-          .allowAttributes("title")
-          .onElements("a", "img")
-          .allowAttributes("alt")
-          .onElements("img")
-          .allowAttributes("class")
-          .matching(Pattern.compile("language-[^\\s]+"))
-          .onElements("code")
-          .allowAttributes("start")
-          .matching(Pattern.compile("[0-9]+"))
-          .onElements("ol")
-          .allowAttributes("align")
-          .matching(Pattern.compile("left|center|right"))
-          .onElements("th", "td")
-          .toFactory();
+    private static final PolicyFactory POLICY = new HtmlPolicyBuilder()
+            .allowElements("p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "em", "strong")
+            .allowElements("code", "pre", "blockquote", "ul", "ol", "li", "a", "img")
+            .allowElements("table", "thead", "tbody", "tr", "th", "td")
+            // Relative addresses need no protocol and stay allowed.
+            .allowUrlProtocols("http", "https", "mailto")
+            .allowAttributes("href")
+            .onElements("a")
+            // Narrower than links: no mailto and nothing relative.
+            .allowAttributes("src")
+            .matching(Pattern.compile("(?i)https?://.*"))
+            .onElements("img")
+            .allowAttributes("title")
+            .onElements("a", "img")
+            .allowAttributes("alt")
+            .onElements("img")
+            .allowAttributes("class")
+            .matching(Pattern.compile("language-[^\\s]+"))
+            .onElements("code")
+            .allowAttributes("start")
+            .matching(Pattern.compile("[0-9]+"))
+            .onElements("ol")
+            .allowAttributes("align")
+            .matching(Pattern.compile("left|center|right"))
+            .onElements("th", "td")
+            .toFactory();
 
-  String html(String markdown) {
-    return POLICY.sanitize(HTML.render(PARSER.parse(markdown)));
-  }
-
-  /**
-   * The text of the first top-level paragraph that has any, cut at a word to {@value
-   * #EXCERPT_LENGTH} characters. Empty if there is none.
-   */
-  String excerpt(String markdown) {
-    for (Node node = PARSER.parse(markdown).getFirstChild(); node != null; node = node.getNext()) {
-      if (node instanceof Paragraph) {
-        String text = textOf(node);
-        if (!text.isEmpty()) {
-          return cut(text);
-        }
-      }
+    String html(String markdown) {
+        return POLICY.sanitize(HTML.render(PARSER.parse(markdown)));
     }
-    return "";
-  }
 
-  private static String textOf(Node paragraph) {
-    StringBuilder text = new StringBuilder();
-    paragraph.accept(
-        new AbstractVisitor() {
-          @Override
-          public void visit(Text node) {
-            text.append(node.getLiteral());
-          }
-
-          @Override
-          public void visit(Code node) {
-            text.append(node.getLiteral());
-          }
-
-          @Override
-          public void visit(SoftLineBreak node) {
-            text.append(' ');
-          }
-
-          @Override
-          public void visit(HardLineBreak node) {
-            text.append(' ');
-          }
-
-          @Override
-          public void visit(Link link) {
-            // <https://example.com> has the address as its text. That is not wanted either.
-            if (link.getFirstChild() instanceof Text child
-                && (link.getDestination().equals(child.getLiteral())
-                    || link.getDestination().equals("mailto:" + child.getLiteral()))) {
-              return;
+    /**
+     * The text of the first top-level paragraph that has any, cut at a word to {@value
+     * #EXCERPT_LENGTH} characters. Empty if there is none.
+     */
+    String excerpt(String markdown) {
+        for (Node node = PARSER.parse(markdown).getFirstChild(); node != null; node = node.getNext()) {
+            if (node instanceof Paragraph) {
+                String text = textOf(node);
+                if (!text.isEmpty()) {
+                    return cut(text);
+                }
             }
-            visitChildren(link);
-          }
-        });
-    return text.toString().replaceAll("\\s+", " ").strip();
-  }
-
-  private static String cut(String text) {
-    if (text.codePointCount(0, text.length()) <= EXCERPT_LENGTH) {
-      return text;
+        }
+        return "";
     }
-    int end = text.offsetByCodePoints(0, EXCERPT_LENGTH);
-    int space = text.lastIndexOf(' ', end);
-    // Text without spaces has no word to keep whole.
-    return text.substring(0, space > 0 ? space : end);
-  }
+
+    private static String textOf(Node paragraph) {
+        StringBuilder text = new StringBuilder();
+        paragraph.accept(new AbstractVisitor() {
+            @Override
+            public void visit(Text node) {
+                text.append(node.getLiteral());
+            }
+
+            @Override
+            public void visit(Code node) {
+                text.append(node.getLiteral());
+            }
+
+            @Override
+            public void visit(SoftLineBreak node) {
+                text.append(' ');
+            }
+
+            @Override
+            public void visit(HardLineBreak node) {
+                text.append(' ');
+            }
+
+            @Override
+            public void visit(Link link) {
+                // <https://example.com> has the address as its text. That is not wanted either.
+                if (link.getFirstChild() instanceof Text child
+                        && (link.getDestination().equals(child.getLiteral())
+                                || link.getDestination().equals("mailto:" + child.getLiteral()))) {
+                    return;
+                }
+                visitChildren(link);
+            }
+        });
+        return text.toString().replaceAll("\\s+", " ").strip();
+    }
+
+    private static String cut(String text) {
+        if (text.codePointCount(0, text.length()) <= EXCERPT_LENGTH) {
+            return text;
+        }
+        int end = text.offsetByCodePoints(0, EXCERPT_LENGTH);
+        int space = text.lastIndexOf(' ', end);
+        // Text without spaces has no word to keep whole.
+        return text.substring(0, space > 0 ? space : end);
+    }
 }

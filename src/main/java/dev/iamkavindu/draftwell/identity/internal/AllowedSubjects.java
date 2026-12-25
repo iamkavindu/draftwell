@@ -11,15 +11,15 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties("draftwell.auth")
 record AllowedSubjects(Map<String, List<String>> allowedSubjects) {
 
-  AllowedSubjects {
-    allowedSubjects = allowedSubjects == null ? Map.of() : Map.copyOf(allowedSubjects);
-  }
+    AllowedSubjects {
+        allowedSubjects = allowedSubjects == null ? Map.of() : Map.copyOf(allowedSubjects);
+    }
 
-  boolean isAllowed(String provider, String subject) {
-    return subject != null
-        && !subject.isBlank()
-        && allowedSubjects.getOrDefault(provider, List.of()).stream()
-            .map(String::trim)
-            .anyMatch(subject::equals);
-  }
+    boolean isAllowed(String provider, String subject) {
+        return subject != null
+                && !subject.isBlank()
+                && allowedSubjects.getOrDefault(provider, List.of()).stream()
+                        .map(String::trim)
+                        .anyMatch(subject::equals);
+    }
 }

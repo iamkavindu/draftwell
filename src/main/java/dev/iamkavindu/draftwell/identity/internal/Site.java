@@ -12,28 +12,28 @@ import java.util.UUID;
 @Table(name = "site")
 class Site {
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.UUID)
-  private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
-  @Column(name = "owner_id", nullable = false)
-  private UUID ownerId;
+    @Column(name = "owner_id", nullable = false)
+    private UUID ownerId;
 
-  @Column(name = "site_key", nullable = false)
-  private String siteKey;
+    @Column(name = "site_key", nullable = false)
+    private String siteKey;
 
-  protected Site() {}
+    protected Site() {}
 
-  Site(UUID ownerId, String siteKey) {
-    this.ownerId = ownerId;
-    this.siteKey = siteKey;
-  }
+    Site(UUID ownerId, String siteKey) {
+        this.ownerId = ownerId;
+        this.siteKey = siteKey;
+    }
 
-  UUID getId() {
-    return id;
-  }
+    UUID getId() {
+        return id;
+    }
 
-  String getSiteKey() {
-    return siteKey;
-  }
+    String getSiteKey() {
+        return siteKey;
+    }
 }

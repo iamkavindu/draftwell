@@ -11,11 +11,11 @@ import org.springframework.stereotype.Component;
 @Component
 class ProviderGuard {
 
-  ProviderGuard(ObjectProvider<ClientRegistrationRepository> registrations) {
-    if (registrations.getIfAvailable() == null) {
-      throw new IllegalStateException(
-          "No sign-in provider is registered. Activate the 'local' (Keycloak) or 'prod' (GitHub)"
-              + " profile.");
+    ProviderGuard(ObjectProvider<ClientRegistrationRepository> registrations) {
+        if (registrations.getIfAvailable() == null) {
+            throw new IllegalStateException(
+                    "No sign-in provider is registered. Activate the 'local' (Keycloak) or 'prod' (GitHub)"
+                            + " profile.");
+        }
     }
-  }
 }

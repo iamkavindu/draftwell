@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 interface AppUserRepository extends JpaRepository<AppUser, UUID> {
 
-  Optional<AppUser> findByProviderAndSubject(String provider, String subject);
+    Optional<AppUser> findByProviderAndSubject(String provider, String subject);
 }
