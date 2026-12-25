@@ -7,6 +7,7 @@ import org.commonmark.ext.gfm.tables.TablesExtension;
 import org.commonmark.node.AbstractVisitor;
 import org.commonmark.node.Code;
 import org.commonmark.node.HardLineBreak;
+import org.commonmark.node.Image;
 import org.commonmark.node.Link;
 import org.commonmark.node.Node;
 import org.commonmark.node.Paragraph;
@@ -100,6 +101,11 @@ class MarkdownRenderer {
             @Override
             public void visit(HardLineBreak node) {
                 text.append(' ');
+            }
+
+            @Override
+            public void visit(Image image) {
+                // Its description stands in for the picture. It is not part of the text.
             }
 
             @Override

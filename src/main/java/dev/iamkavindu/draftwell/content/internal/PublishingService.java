@@ -1,12 +1,13 @@
 package dev.iamkavindu.draftwell.content.internal;
 
 import dev.iamkavindu.draftwell.identity.IdentityApi;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,13 +21,19 @@ class PublishingService {
     private final PublishedPostRepository published;
     private final MarkdownRenderer renderer;
     private final IdentityApi identity;
+    private final EntityManager entityManager;
 
     PublishingService(
-            PostRepository posts, PublishedPostRepository published, MarkdownRenderer renderer, IdentityApi identity) {
+            PostRepository posts,
+            PublishedPostRepository published,
+            MarkdownRenderer renderer,
+            IdentityApi identity,
+            EntityManager entityManager) {
         this.posts = posts;
         this.published = published;
         this.renderer = renderer;
         this.identity = identity;
+        this.entityManager = entityManager;
     }
 
     private UUID siteId() {
@@ -67,22 +74,24 @@ class PublishingService {
     @Transactional
     void publish(UUID id, long version, String typedSlug) {
         UUID siteId = siteId();
-        Post post = posts.findByIdAndSiteId(id, siteId).orElseThrow(PostNotFoundException::new);
+        // Locked, so an unpublish at the same moment waits, and then removes the copy written here.
+        Post post = posts.lockByIdAndSiteId(id, siteId).orElseThrow(PostNotFoundException::new);
         if (version != post.getVersion()) {
             throw new StalePostException();
         }
         String slug = post.getSlug() != null ? post.getSlug() : typedSlug.strip();
         check(post, siteId, slug);
 
+        // Publishing changes alters nothing on the post itself, so Hibernate would leave the version
+        // alone. A save at the same moment could then follow with an edit time from before this
+        // publish, and its text would count as public. With a new version it reports a conflict.
+        entityManager.lock(post, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+
         Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         post.publish(slug, now);
-        try {
-            // The post first: a slug claimed at the same moment then breaks post_site_slug_key, before
-            // published_post is written.
-            posts.saveAndFlush(post);
-        } catch (OptimisticLockingFailureException e) {
-            throw new StalePostException();
-        }
+        // The post first: a slug claimed at the same moment then breaks post_site_slug_key, before
+        // published_post is written.
+        posts.saveAndFlush(post);
         PublishedPost copy = published.findByPostIdAndSiteId(id, siteId).orElseGet(() -> PublishedPost.of(post));
         copy.update(post, excerptFor(post), renderer.html(post.getMarkdown()), now);
         published.save(copy);

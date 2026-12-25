@@ -88,6 +88,14 @@ class MarkdownRendererTests {
     }
 
     @Test
+    void theExcerptLeavesOutImageDescriptions() {
+        assertThat(renderer.excerpt("![Cover photo](https://example.com/a.png)\n\nReal text."))
+                .isEqualTo("Real text.");
+        assertThat(renderer.excerpt("Before ![a cat](https://example.com/a.png) after."))
+                .isEqualTo("Before after.");
+    }
+
+    @Test
     void aLongExcerptIsCutAtAWord() {
         String words = "abcdefghi ".repeat(30);
 
