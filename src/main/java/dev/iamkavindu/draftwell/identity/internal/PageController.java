@@ -13,37 +13,36 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 class PageController {
 
-  record Provider(String id, String name) {}
+    record Provider(String id, String name) {}
 
-  private final IdentityApi identity;
-  private final ObjectProvider<ClientRegistrationRepository> registrations;
+    private final IdentityApi identity;
+    private final ObjectProvider<ClientRegistrationRepository> registrations;
 
-  PageController(IdentityApi identity, ObjectProvider<ClientRegistrationRepository> registrations) {
-    this.identity = identity;
-    this.registrations = registrations;
-  }
-
-  @GetMapping("/")
-  String home(Model model) {
-    return identity
-        .currentAccount()
-        .map(account -> {
-          model.addAttribute("account", account);
-          return "home";
-        })
-        .orElse("redirect:/login");
-  }
-
-  @GetMapping("/login")
-  String login(Model model) {
-    List<Provider> providers = new ArrayList<>();
-    if (registrations.getIfAvailable() instanceof Iterable<?> all) {
-      for (Object registration : all) {
-        ClientRegistration client = (ClientRegistration) registration;
-        providers.add(new Provider(client.getRegistrationId(), client.getClientName()));
-      }
+    PageController(IdentityApi identity, ObjectProvider<ClientRegistrationRepository> registrations) {
+        this.identity = identity;
+        this.registrations = registrations;
     }
-    model.addAttribute("providers", providers);
-    return "login";
-  }
+
+    @GetMapping("/")
+    String home(Model model) {
+        return identity.currentAccount()
+                .map(account -> {
+                    model.addAttribute("account", account);
+                    return "home";
+                })
+                .orElse("redirect:/login");
+    }
+
+    @GetMapping("/login")
+    String login(Model model) {
+        List<Provider> providers = new ArrayList<>();
+        if (registrations.getIfAvailable() instanceof Iterable<?> all) {
+            for (Object registration : all) {
+                ClientRegistration client = (ClientRegistration) registration;
+                providers.add(new Provider(client.getRegistrationId(), client.getClientName()));
+            }
+        }
+        model.addAttribute("providers", providers);
+        return "login";
+    }
 }

@@ -10,34 +10,31 @@ import org.springframework.security.oauth2.core.AuthorizationGrantType;
 
 class ProviderGuardTests {
 
-  private final ApplicationContextRunner runner =
-      new ApplicationContextRunner().withUserConfiguration(ProviderGuard.class);
+    private final ApplicationContextRunner runner =
+            new ApplicationContextRunner().withUserConfiguration(ProviderGuard.class);
 
-  @Test
-  void startupFailsWithoutAnyProvider() {
-    runner.run(context ->
-        assertThat(context)
-            .hasFailed()
-            .getFailure()
-            .rootCause()
-            .hasMessageContaining("No sign-in provider is registered"));
-  }
+    @Test
+    void startupFailsWithoutAnyProvider() {
+        runner.run(context -> assertThat(context)
+                .hasFailed()
+                .getFailure()
+                .rootCause()
+                .hasMessageContaining("No sign-in provider is registered"));
+    }
 
-  @Test
-  void startupSucceedsWithAProvider() {
-    ClientRegistration registration =
-        ClientRegistration.withRegistrationId("keycloak")
-            .clientId("id")
-            .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-            .redirectUri("http://localhost/callback")
-            .authorizationUri("http://localhost/auth")
-            .tokenUri("http://localhost/token")
-            .build();
+    @Test
+    void startupSucceedsWithAProvider() {
+        ClientRegistration registration = ClientRegistration.withRegistrationId("keycloak")
+                .clientId("id")
+                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .redirectUri("http://localhost/callback")
+                .authorizationUri("http://localhost/auth")
+                .tokenUri("http://localhost/token")
+                .build();
 
-    runner
-        .withBean(
-            InMemoryClientRegistrationRepository.class,
-            () -> new InMemoryClientRegistrationRepository(registration))
-        .run(context -> assertThat(context).hasNotFailed());
-  }
+        runner.withBean(
+                        InMemoryClientRegistrationRepository.class,
+                        () -> new InMemoryClientRegistrationRepository(registration))
+                .run(context -> assertThat(context).hasNotFailed());
+    }
 }

@@ -12,12 +12,12 @@ import java.util.UUID;
  * @param published true while there is a public copy
  */
 record Preview(
-    UUID postId,
-    long version,
-    String title,
-    List<String> tags,
-    String excerpt,
-    String html,
-    String slug,
-    boolean slugFixed,
-    boolean published) {}
+        UUID postId,
+        long version,
+        String title,
+        List<String> tags,
+        String excerpt,
+        String html,
+        String slug,
+        boolean slugFixed,
+        boolean published) {}

@@ -79,7 +79,7 @@ Deleting works in every status and removes the public copy in the same step. For
   create index on published_post using gin (tags);
   ```
   The cascade lets the delete query from spec 003 stay as it is.
-- Publishing is one transaction: check the version, render, write `published_post`, update `post`.
+- Publishing is one transaction: lock the post, check the version, render, write `published_post`, update `post`. Every publish raises the post's version, so a save or unpublish at the same moment cannot slip past it.
 - Two posts can claim a slug at the same moment. Treat a violation of `post_site_slug_key` as "slug taken" (422), not as a server error.
 - Publishing and unpublishing leave `post.updated_at` alone. "Changes not yet public" means `post.updated_at` is later than `published_post.republished_at`.
 - **Preview button:** a second submit button in the editor form, `name="then" value="preview"`, after Save so that Enter still saves. It goes through the existing save queue. A successful save with that value answers with an `HX-Redirect` header to the preview.
@@ -95,7 +95,7 @@ One component turns Markdown into safe HTML, for preview and publishing alike:
 
 The sanitizer rewrites some characters, such as `=` to `&#61;`, and puts an empty comment inside `{{`. Browsers show both correctly, so compare parsed HTML in tests, not strings.
 
-For the excerpt, collect the text and code of the first top-level paragraph that has any. Do not use `TextContentRenderer`: it adds quotes and link addresses.
+For the excerpt, collect the text and code of the first top-level paragraph that has any, without image descriptions. Do not use `TextContentRenderer`: it adds quotes and link addresses.
 
 ## Out of scope
 Public API, image uploads, `media:` references, changing a published slug, version history, scheduled publishing, live preview while typing, syntax highlighting.
@@ -120,4 +120,4 @@ Manual checks with the `local` profile:
 1. Type and click Preview straight away: the preview has the last words typed.
 2. Open the preview, edit the post in another tab, then publish: nothing goes out and the page asks you to check again.
 3. Publish, edit, and look at the list: it shows changes not yet public.
-4. Run `emil:break-ui` on the preview with a long title, a wide table and a long line of code. Only the table and the code may scroll sideways.
+4. Run `emil:break-ui` on the preview with a long title, a wide table and a long line of code. Only the table and the code may scroll sideways. `uv run seed.py --edge-cases` in `data/` adds a post with a long title; add the table and the code to it by hand.

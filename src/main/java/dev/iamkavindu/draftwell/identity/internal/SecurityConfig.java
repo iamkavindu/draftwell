@@ -15,13 +15,16 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.DelegatingAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.util.matcher.RequestHeaderRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
@@ -30,92 +33,92 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 @EnableConfigurationProperties(AllowedSubjects.class)
 class SecurityConfig {
 
-  /** Fetches the GitHub profile. Wrapped by {@link SignInOAuth2UserService}. */
-  @Bean
-  DefaultOAuth2UserService oauth2UserDelegate() {
-    return new DefaultOAuth2UserService();
-  }
+    /** Fetches the GitHub profile. Wrapped by {@link SignInOAuth2UserService}. */
+    @Bean
+    DefaultOAuth2UserService oauth2UserDelegate() {
+        return new DefaultOAuth2UserService();
+    }
 
-  /** Validates the Keycloak ID token. Wrapped by {@link SignInOidcUserService}. */
-  @Bean
-  OidcUserService oidcUserDelegate() {
-    return new OidcUserService();
-  }
+    /** Validates the Keycloak ID token. Wrapped by {@link SignInOidcUserService}. */
+    @Bean
+    OidcUserService oidcUserDelegate() {
+        return new OidcUserService();
+    }
 
-  /**
-   * A signed-out htmx request gets 401. A redirect would be followed by the browser and the sign-in
-   * page would come back as a 200 that looks like a successful save. Every other request, whatever
-   * its Accept header, redirects to sign-in. This replaces the default entry point, because Spring
-   * Security uses the first one registered for requests that match none.
-   */
-  private static AuthenticationEntryPoint entryPoint() {
-    LinkedHashMap<RequestMatcher, AuthenticationEntryPoint> byRequest = new LinkedHashMap<>();
-    byRequest.put(
-        new RequestHeaderRequestMatcher("HX-Request"),
-        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
-    DelegatingAuthenticationEntryPoint entryPoint =
-        new DelegatingAuthenticationEntryPoint(byRequest);
-    entryPoint.setDefaultEntryPoint(new LoginUrlAuthenticationEntryPoint("/login"));
-    return entryPoint;
-  }
+    /**
+     * A signed-out htmx request gets 401. A redirect would be followed by the browser and the sign-in
+     * page would come back as a 200 that looks like a successful save. Every other request, whatever
+     * its Accept header, redirects to sign-in. This replaces the default entry point, because Spring
+     * Security uses the first one registered for requests that match none.
+     */
+    private static AuthenticationEntryPoint entryPoint() {
+        LinkedHashMap<RequestMatcher, AuthenticationEntryPoint> byRequest = new LinkedHashMap<>();
+        byRequest.put(new RequestHeaderRequestMatcher("HX-Request"), new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
+        DelegatingAuthenticationEntryPoint entryPoint = new DelegatingAuthenticationEntryPoint(byRequest);
+        entryPoint.setDefaultEntryPoint(new LoginUrlAuthenticationEntryPoint("/login"));
+        return entryPoint;
+    }
 
-  /**
-   * A signed-out browser has no session, so it has no CSRF token either, and the CSRF check refuses
-   * the request before it is ever treated as signed out. A refusal with nobody signed in means
-   * "sign in": the same answer as for any other signed-out request. Someone who is signed in and
-   * sends no valid token gets 403.
-   */
-  private static AccessDeniedHandler accessDeniedHandler(AuthenticationEntryPoint entryPoint) {
-    AccessDeniedHandler forbidden = new AccessDeniedHandlerImpl();
-    AuthenticationTrustResolver trust = new AuthenticationTrustResolverImpl();
-    return (request, response, denied) -> {
-      Authentication who = SecurityContextHolder.getContext().getAuthentication();
-      if (who == null || trust.isAnonymous(who)) {
-        entryPoint.commence(
-            request, response, new InsufficientAuthenticationException("Sign in required", denied));
-      } else {
-        forbidden.handle(request, response, denied);
-      }
-    };
-  }
+    /**
+     * A signed-out browser has no session, so it has no CSRF token either, and the CSRF check refuses
+     * the request before it is ever treated as signed out. A refusal with nobody signed in means
+     * "sign in": the same answer as for any other signed-out request. Someone who is signed in and
+     * sends no valid token gets 403.
+     */
+    private static AccessDeniedHandler accessDeniedHandler(AuthenticationEntryPoint entryPoint) {
+        AccessDeniedHandler forbidden = new AccessDeniedHandlerImpl();
+        AuthenticationTrustResolver trust = new AuthenticationTrustResolverImpl();
+        return (request, response, denied) -> {
+            Authentication who = SecurityContextHolder.getContext().getAuthentication();
+            if (who == null || trust.isAnonymous(who)) {
+                entryPoint.commence(
+                        request, response, new InsufficientAuthenticationException("Sign in required", denied));
+            } else {
+                forbidden.handle(request, response, denied);
+            }
+        };
+    }
 
-  @Bean
-  SecurityFilterChain securityFilterChain(
-      HttpSecurity http,
-      SignInOAuth2UserService oauth2UserService,
-      SignInOidcUserService oidcUserService)
-      throws Exception {
-    http.exceptionHandling(
-            exceptions -> {
-              AuthenticationEntryPoint entryPoint = entryPoint();
-              exceptions
-                  .authenticationEntryPoint(entryPoint)
-                  .accessDeniedHandler(accessDeniedHandler(entryPoint));
-            })
-        .authorizeHttpRequests(requests ->
-            requests
-                .requestMatchers(PathRequest.toStaticResources().atCommonLocations())
-                .permitAll()
-                // /error and /favicon.ico must be public. Otherwise an anonymous request for
-                // either is saved as the page to return to, and sign-in lands on an error page.
-                .requestMatchers(
-                    "/login",
-                    "/error",
-                    "/favicon.ico",
-                    "/shadleaf/**",
-                    "/webjars/**",
-                    "/actuator/health")
-                .permitAll()
-                .anyRequest()
-                .authenticated())
-        .oauth2Login(login ->
-            login
-                .loginPage("/login")
-                .failureUrl("/login?error")
-                .userInfoEndpoint(userInfo ->
-                    userInfo.userService(oauth2UserService).oidcUserService(oidcUserService)))
-        // POST /logout with CSRF (the default). Ends only this application's session.
-        .logout(logout -> logout.logoutSuccessUrl("/login?logout"));
-    return http.build();
-  }
+    /**
+     * A refused account and a sign-in that went wrong, such as an expired attempt or an unreachable
+     * provider, get different messages on the sign-in page.
+     */
+    static AuthenticationFailureHandler signInFailureHandler() {
+        AuthenticationFailureHandler refused = new SimpleUrlAuthenticationFailureHandler("/login?denied");
+        AuthenticationFailureHandler failed = new SimpleUrlAuthenticationFailureHandler("/login?error");
+        return (request, response, exception) -> {
+            boolean notAllowed = exception instanceof OAuth2AuthenticationException oauth2
+                    && SignInService.NOT_ALLOWED.equals(oauth2.getError().getErrorCode());
+            (notAllowed ? refused : failed).onAuthenticationFailure(request, response, exception);
+        };
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http, SignInOAuth2UserService oauth2UserService, SignInOidcUserService oidcUserService)
+            throws Exception {
+        http.exceptionHandling(exceptions -> {
+                    AuthenticationEntryPoint entryPoint = entryPoint();
+                    exceptions
+                            .authenticationEntryPoint(entryPoint)
+                            .accessDeniedHandler(accessDeniedHandler(entryPoint));
+                })
+                .authorizeHttpRequests(requests -> requests.requestMatchers(
+                                PathRequest.toStaticResources().atCommonLocations())
+                        .permitAll()
+                        // /error and /favicon.ico must be public. Otherwise an anonymous request for
+                        // either is saved as the page to return to, and sign-in lands on an error page.
+                        .requestMatchers(
+                                "/login", "/error", "/favicon.ico", "/shadleaf/**", "/webjars/**", "/actuator/health")
+                        .permitAll()
+                        .anyRequest()
+                        .authenticated())
+                .oauth2Login(login -> login.loginPage("/login")
+                        .failureHandler(signInFailureHandler())
+                        .userInfoEndpoint(userInfo ->
+                                userInfo.userService(oauth2UserService).oidcUserService(oidcUserService)))
+                // POST /logout with CSRF (the default). Ends only this application's session.
+                .logout(logout -> logout.logoutSuccessUrl("/login?logout"));
+        return http.build();
+    }
 }

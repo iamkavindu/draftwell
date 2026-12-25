@@ -38,7 +38,7 @@ This file and `.claude/rules/shadleaf.md` win over any skill.
 | Skill | Use |
 |---|---|
 | `ui-ux-pro-max` | Yes, for checks: search its `ux` domain for the pattern at hand, such as forms, dialogs or empty states. Not `--design-system`, `--persist` or its colours and fonts. |
-| `emil:break-ui` | Yes, once a page works: use its list of worst-case data and its report. Put the data in through tests or local posts, not a toggle in the templates. |
+| `emil:break-ui` | Yes, once a page works: use its list of worst-case data and its report. Put the data in through tests or local posts, not a toggle in the templates. For local posts, start with `uv run seed.py --edge-cases` in `data/` and add by hand what it lacks. |
 | `taste-copywriting` (part of taste-skill) | Optional, for labels and messages. |
 | `design-taste-frontend` (the main taste-skill) | No. It invents a new look for each page. |
 | `hallmark` | No. It brings its own themes, tokens and stylesheet, and is built mainly for new websites. |

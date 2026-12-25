@@ -6,19 +6,19 @@ package dev.iamkavindu.draftwell.content.internal;
  */
 record PostForm(String title, String markdown, String tags, String excerpt, Long version) {
 
-  PostForm {
-    title = title == null ? "" : title;
-    markdown = markdown == null ? "" : markdown;
-    tags = tags == null ? "" : tags;
-    excerpt = excerpt == null ? "" : excerpt;
-  }
+    PostForm {
+        title = title == null ? "" : title;
+        markdown = markdown == null ? "" : markdown;
+        tags = tags == null ? "" : tags;
+        excerpt = excerpt == null ? "" : excerpt;
+    }
 
-  static PostForm of(Post post) {
-    return new PostForm(
-        post.getTitle(),
-        post.getMarkdown(),
-        String.join(", ", post.getTags()),
-        post.getExcerpt(),
-        post.getVersion());
-  }
+    static PostForm of(Post post) {
+        return new PostForm(
+                post.getTitle(),
+                post.getMarkdown(),
+                String.join(", ", post.getTags()),
+                post.getExcerpt(),
+                post.getVersion());
+    }
 }

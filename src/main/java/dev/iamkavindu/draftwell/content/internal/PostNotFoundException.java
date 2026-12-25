@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @ResponseStatus(HttpStatus.NOT_FOUND)
 class PostNotFoundException extends RuntimeException {
 
-  PostNotFoundException() {
-    super("Post not found", null, false, false);
-  }
+    PostNotFoundException() {
+        super("Post not found", null, false, false);
+    }
 }

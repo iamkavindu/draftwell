@@ -11,19 +11,18 @@ import org.springframework.stereotype.Component;
 @Component
 class SignInOidcUserService implements OAuth2UserService<OidcUserRequest, OidcUser> {
 
-  private final OidcUserService delegate;
-  private final SignInService signInService;
+    private final OidcUserService delegate;
+    private final SignInService signInService;
 
-  SignInOidcUserService(OidcUserService delegate, SignInService signInService) {
-    this.delegate = delegate;
-    this.signInService = signInService;
-  }
+    SignInOidcUserService(OidcUserService delegate, SignInService signInService) {
+        this.delegate = delegate;
+        this.signInService = signInService;
+    }
 
-  @Override
-  public OidcUser loadUser(OidcUserRequest request) throws OAuth2AuthenticationException {
-    OidcUser user = delegate.loadUser(request);
-    signInService.signIn(
-        request.getClientRegistration().getRegistrationId(), user.getName(), user.getEmail());
-    return user;
-  }
+    @Override
+    public OidcUser loadUser(OidcUserRequest request) throws OAuth2AuthenticationException {
+        OidcUser user = delegate.loadUser(request);
+        signInService.signIn(request.getClientRegistration().getRegistrationId(), user.getName(), user.getEmail());
+        return user;
+    }
 }

@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
-      th:replace="~{layout/main :: layout('Preview', ~{::#page-content}, ~{})}">
+      th:replace="~{layout/main :: layout('Preview', ~{::#page-content}, ~{::#page-head})}">
+<head>
+  <script id="page-head" th:src="@{/js/preview.js}" defer></script>
+</head>
 <body>
 <div id="page-content" class="preview">
   <p><sl:button as="a" variant="link" th:href="@{/posts/{id}(id=${preview.postId})}">
@@ -8,7 +11,11 @@
     Back to editor
   </sl:button></p>
 
-  <sl:alert th:if="${stale}" variant="warning" role="alert">
+  <sl:alert th:if="${stale != null and preview.published}" variant="warning" role="alert">
+    <sl:alert-title>This post is already public</sl:alert-title>
+    <sl:alert-description>It was edited or published after you opened the preview, so this request changed nothing. This is the current version. Check it, and publish again if readers should get it.</sl:alert-description>
+  </sl:alert>
+  <sl:alert th:if="${stale != null and !preview.published}" variant="warning" role="alert">
     <sl:alert-title>Nothing was published</sl:alert-title>
     <sl:alert-description>The post was edited after you opened the preview. This is the new version. Check it and publish again.</sl:alert-description>
   </sl:alert>
@@ -33,7 +40,7 @@
     </div>
   </article>
 
-  <form class="preview-publish" th:action="@{/posts/{id}/publish(id=${preview.postId})}" method="post" novalidate>
+  <form id="publish-form" class="preview-publish" th:action="@{/posts/{id}/publish(id=${preview.postId})}" method="post" novalidate>
     <input type="hidden" name="version" th:value="${preview.version}"/>
     <p class="preview-slug" th:if="${preview.slugFixed}">Slug: <code th:text="${preview.slug}">my-post</code></p>
     <sl:field for="slug" th:unless="${preview.slugFixed}"
