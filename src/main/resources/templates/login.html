@@ -1,17 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Sign in · Draftwell</title>
-  <th:block th:replace="~{sl/layout :: theme-script}"></th:block>
-  <th:block th:replace="~{sl/layout :: assets}"></th:block>
-</head>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
+      th:replace="~{layout/bare :: layout('Sign in', ~{::#page-content})}">
 <body>
-<main style="display:flex;min-height:100vh;align-items:center;justify-content:center;padding:1rem">
+<div id="page-content">
   <sl:card style="width:100%;max-width:24rem">
     <sl:card-header>
-      <sl:card-title>Sign in to Draftwell</sl:card-title>
+      <sl:card-title><h1 class="card-heading">Sign in to Draftwell</h1></sl:card-title>
     </sl:card-header>
     <sl:card-content style="display:flex;flex-direction:column;gap:0.75rem">
       <sl:alert variant="destructive" th:if="${param.error}">
@@ -26,6 +20,6 @@
       </sl:button>
     </sl:card-content>
   </sl:card>
-</main>
+</div>
 </body>
 </html>

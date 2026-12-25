@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
+      th:replace="~{layout/main :: layout('Posts', ~{::#page-content}, ~{})}">
+<body>
+<div id="page-content">
+  <div class="page-heading">
+    <h1>Posts</h1>
+    <form th:action="@{/posts}" method="post" th:if="${posts.totalElements > 0}">
+      <sl:button type="submit">New post</sl:button>
+    </form>
+  </div>
+
+  <sl:empty border th:if="${posts.totalElements == 0}">
+    <sl:empty-header>
+      <sl:empty-media variant="icon"><sl:icon name="file-text"/></sl:empty-media>
+      <sl:empty-title level="2">No posts yet</sl:empty-title>
+      <sl:empty-description>Your drafts and published posts will be listed here.</sl:empty-description>
+    </sl:empty-header>
+    <sl:empty-content>
+      <form th:action="@{/posts}" method="post">
+        <sl:button type="submit">New post</sl:button>
+      </form>
+    </sl:empty-content>
+  </sl:empty>
+
+  <th:block th:if="${posts.totalElements > 0}">
+    <sl:table id="posts-table">
+      <caption class="sr-only">Your posts, last edited first</caption>
+      <thead>
+        <tr>
+          <th scope="col">Title</th>
+          <th scope="col">Status</th>
+          <th scope="col">Last edited</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="post : ${posts.content}">
+          <td>
+            <a class="post-title" th:href="@{/posts/{id}(id=${post.id})}"
+               th:text="${post.displayTitle}" th:title="${post.displayTitle}">Title</a>
+          </td>
+          <td><sl:badge variant="secondary" th:text="${post.statusLabel}">Draft</sl:badge></td>
+          <td>
+            <time th:datetime="${post.updatedAtIso}" th:text="${post.updatedAtText}">2026-01-01 10:00 UTC</time>
+          </td>
+        </tr>
+      </tbody>
+    </sl:table>
+    <div class="list-pages" th:if="${posts.totalPages > 1}">
+      <sl:pagination th:page="${posts}"/>
+    </div>
+  </th:block>
+</div>
+</body>
+</html>

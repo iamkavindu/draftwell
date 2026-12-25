@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
+      th:replace="~{layout/bare :: layout(${status == 404 or status == 400 ? 'Page not found' : (status == 403 ? 'Not allowed' : 'Something went wrong')}, ~{::#page-content})}">
+<body>
+<!-- Spring Boot shows this for every failed page request. It uses the bare layout, because the
+     visitor may be signed out. It never shows the exception. -->
+<div id="page-content" class="error-page">
+  <h1 th:text="${pageTitle}">Something went wrong</h1>
+  <p th:switch="${status}">
+    <!--/* 400 is a mistyped post address. */-->
+    <th:block th:case="${status == 400 ? 400 : 404}">This page does not exist, or it was deleted.</th:block>
+    <th:block th:case="403">Go back, reload the page and try again.</th:block>
+    <th:block th:case="*">Go back and try again in a moment.</th:block>
+  </p>
+  <sl:button as="a" th:href="@{/posts}">Go to your posts</sl:button>
+</div>
+</body>
+</html>

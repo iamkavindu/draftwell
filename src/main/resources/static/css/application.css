@@ -1,0 +1,249 @@
+/* Layout only. Colours, radius and fonts come from Shadleaf's tokens. */
+
+.page {
+  /* A flex child with auto margins shrinks to its content. Without these two lines a wide table
+     makes the page wider than the screen and the shell clips the rest. */
+  width: 100%;
+  min-width: 0;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 2rem;
+}
+
+.page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.page-heading h1 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.editor {
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+/* The title and the body have no box, so the text is what stands out. The focus ring stays. */
+.editor textarea:is([name="title"], [name="markdown"]) {
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.editor textarea:is([name="title"], [name="markdown"]):focus-visible {
+  outline: 1px solid var(--ring);
+  outline-offset: 0.5rem;
+}
+
+/* Where the fields grow by themselves, a resize handle without a box only looks lost. */
+@supports (field-sizing: content) {
+  .editor textarea:is([name="title"], [name="markdown"]) {
+    resize: none;
+  }
+}
+
+.editor textarea[name="markdown"] {
+  min-height: min(24rem, 70vh);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1.75;
+  /* The box grows with the text, up to a screenful. A 100,000-character body then scrolls inside
+     the box and does not push Tags, Excerpt and Delete tens of thousands of pixels away. */
+  max-height: 70vh;
+}
+
+/* Shadleaf's small dialog is 20rem wide, which is the whole of a 320px screen. */
+#delete-post {
+  max-width: min(20rem, calc(100% - 2rem));
+}
+
+/* A pasted URL as a title has no place to break. */
+#delete-post-title {
+  overflow-wrap: anywhere;
+}
+
+.editor textarea[name="title"] {
+  min-height: 0;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* A 200-character title at full size fills a phone screen. */
+@media (max-width: 40rem) {
+  .editor textarea[name="title"] {
+    font-size: 1.5rem;
+  }
+}
+
+/* Keeps a focused field clear of the bar when the browser scrolls to it. */
+.editor :is(input, textarea) {
+  scroll-margin-block-start: 8rem;
+}
+
+/* Stays in view while the page scrolls, so the save state and Save are always at hand. It is as
+   wide as the page's padding allows, to cover the focus rings that scroll under it. */
+.editor-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-inline: -1rem;
+  margin-block: -0.75rem 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.editor-place {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.editor-place h1 {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.editor-place a:hover,
+.editor-bar [role="alert"] a {
+  text-decoration: underline;
+}
+
+#save-status {
+  margin-inline-start: auto;
+}
+
+.editor-bar p {
+  margin: 0;
+}
+
+.editor-bar [role="alert"] {
+  color: var(--destructive);
+}
+
+/* A problem needs more words than "Saved", so it gets a line of its own under the bar. */
+#save-status:has([role="alert"]),
+#save-error {
+  order: 1;
+  flex-basis: 100%;
+}
+
+/* Do not say "Saved at" next to "Not saved". The version input inside is still sent. */
+.editor-bar:has(#save-error:not([hidden])) #save-status {
+  display: none;
+}
+
+.editor-bar:has(#save-error:not([hidden])) .button,
+#save-status:has([role="alert"]) + .button {
+  margin-inline-start: auto;
+}
+
+.danger-zone {
+  margin-block-start: 3rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--border);
+}
+
+/* The title takes the width the other two columns leave. max-width: 0 stops a long title from
+   widening the table. It is cut off, with the full title in the title attribute. */
+#posts-table :is(th, td):first-child {
+  width: 100%;
+  max-width: 0;
+}
+
+.post-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On a narrow screen three columns leave no room for the title. It gets a line of its own, with
+   the status and the time under it. */
+@media (max-width: 40rem) {
+  #posts-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #posts-table tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    padding-block: 0.25rem;
+  }
+
+  #posts-table td:first-child {
+    grid-column: 1 / -1;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+  }
+
+  #posts-table td:last-child {
+    color: var(--muted-foreground);
+  }
+}
+
+.post-title:hover {
+  text-decoration: underline;
+}
+
+.list-pages {
+  margin-block-start: 1rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bare-main {
+  display: flex;
+  min-height: calc(100vh - 4rem);
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.error-page {
+  text-align: center;
+}
+
+.error-page h1 {
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.error-page p {
+  margin-block: 0.5rem 1.5rem;
+  color: var(--muted-foreground);
+}
+
+.card-heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}

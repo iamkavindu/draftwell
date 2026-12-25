@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
+      th:fragment="layout(pageTitle, content)">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title th:text="|${pageTitle} · Draftwell|">Draftwell</title>
+  <th:block th:replace="~{sl/layout :: theme-script}"></th:block>
+  <th:block th:replace="~{sl/layout :: assets}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/application.css}"/>
+</head>
+<body>
+<sl:skip-link/>
+<sl:site-header>
+  <sl:button as="a" th:href="@{/}" variant="ghost">
+    <sl:slot name="icon-start"><sl:icon name="feather"/></sl:slot>
+    Draftwell
+  </sl:button>
+  <sl:slot name="end"><sl:theme-toggle/></sl:slot>
+</sl:site-header>
+<main id="main" class="bare-main" tabindex="-1">
+  <div th:replace="${content}"></div>
+</main>
+</body>
+</html>

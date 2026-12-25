@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
+      xmlns:hx="https://github.com/wimdeblauwe/htmx-spring-boot"
+      th:replace="~{layout/main :: layout('Edit post', ~{::#page-content}, ~{::#page-head})}">
+<head>
+  <script id="page-head" th:src="@{/js/editor.js}" defer></script>
+</head>
+<body>
+<div id="page-content" class="editor">
+  <form id="post-form" th:object="${form}" th:action="@{/posts/{id}(id=${postId})}" method="post" novalidate
+        hx:post="@{/posts/{id}(id=${postId})}" hx-trigger="submit, input delay:2s" hx-sync="this:queue last"
+        hx-target="#save-status" hx-swap="innerHTML"
+        hx-status:4xx="swap:none" hx-status:5xx="swap:none"
+        hx-status:409="swap:innerHTML" hx-status:422="swap:innerHTML">
+    <div class="editor-bar">
+      <div class="editor-place">
+        <a th:href="@{/posts}">Posts</a>
+        <span aria-hidden="true">/</span>
+        <h1>Edit post</h1>
+      </div>
+      <div id="save-status" role="status"><th:block th:replace="~{posts/editor :: save-status}"></th:block></div>
+      <sl:button type="submit">Save</sl:button>
+      <p id="save-error" role="alert" hidden></p>
+    </div>
+    <sl:field-group>
+      <sl:field th:field="*{title}">
+        <sl:field-label class="sr-only">Title</sl:field-label>
+        <sl:textarea rows="1" autocomplete="off" placeholder="Title"/>
+      </sl:field>
+      <sl:field th:field="*{markdown}">
+        <sl:field-label class="sr-only">Body, in Markdown</sl:field-label>
+        <sl:textarea rows="18" spellcheck="true" placeholder="Write in Markdown"/>
+      </sl:field>
+      <sl:field th:field="*{tags}">
+        <sl:field-label>Tags</sl:field-label>
+        <sl:field-description>Separate tags with commas.</sl:field-description>
+        <sl:input autocomplete="off"/>
+      </sl:field>
+      <sl:field th:field="*{excerpt}">
+        <sl:field-label>Excerpt</sl:field-label>
+        <sl:field-description>A short summary for readers.</sl:field-description>
+        <sl:textarea rows="3"/>
+      </sl:field>
+    </sl:field-group>
+  </form>
+
+  <div class="danger-zone">
+    <sl:button variant="destructive" commandfor="delete-post" command="show-modal">Delete post</sl:button>
+  </div>
+
+  <!-- Outside the editor form, because HTML forms cannot be nested, and outside the dialog, because
+       Shadleaf only lays out a header and footer that are the dialog's own children. -->
+  <form id="delete-form" th:action="@{/posts/{id}/delete(id=${postId})}" method="post"></form>
+  <sl:alert-dialog id="delete-post" size="sm">
+    <sl:alert-dialog-header>
+      <sl:alert-dialog-media variant="destructive"><sl:icon name="trash-2"/></sl:alert-dialog-media>
+      <sl:alert-dialog-title th:text="|Delete “${postName}”?|">Delete this post?</sl:alert-dialog-title>
+      <sl:alert-dialog-description>This cannot be undone. The post and its text are removed for good.</sl:alert-dialog-description>
+    </sl:alert-dialog-header>
+    <sl:alert-dialog-footer>
+      <sl:alert-dialog-cancel/>
+      <sl:button type="submit" form="delete-form" variant="destructive">Delete post</sl:button>
+    </sl:alert-dialog-footer>
+  </sl:alert-dialog>
+</div>
+
+<!-- The answer to a save: the message and the hidden version. Swapped into #save-status. -->
+<th:block th:fragment="save-status">
+  <input type="hidden" name="version" th:value="${version}"/>
+  <span th:if="${kind == 'saved'}">Saved at
+    <time data-format="time" th:datetime="${savedAtIso}" th:text="${savedAtText}">10:00:00 UTC</time></span>
+  <p role="alert" th:if="${kind == 'conflict'}">
+    Not saved: this post was edited elsewhere. Your text here is kept.
+    <a th:href="@{/posts/{id}(id=${postId})}" target="_blank" rel="noopener">Open the latest version in a new tab</a>
+    and copy what you need.
+  </p>
+  <p role="alert" th:if="${kind == 'invalid'}" th:text="|Not saved: ${message}|">Not saved: Title is too long.</p>
+</th:block>
+</body>
+</html>

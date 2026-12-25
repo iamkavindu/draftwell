@@ -10,6 +10,7 @@ Blog content management platform: writers draft in Markdown and publish; externa
 ## Where to look
 - Product scope: `docs/PRD.md`
 - Design and module rules: `docs/ARCHITECTURE.md`
+- Look, layout and which design skills to use: `docs/DESIGN.md`. Read it before planning or creating a page.
 - UI components (Shadleaf): `.claude/rules/shadleaf.md`. Read it before planning or creating a page.
 - Feature specs: `specs/`. Read the relevant spec before writing code.
 

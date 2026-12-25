@@ -1,0 +1,162 @@
+package dev.iamkavindu.draftwell.content.internal;
+
+import dev.iamkavindu.draftwell.identity.IdentityApi;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+class PostService {
+
+  static final int PAGE_SIZE = 20;
+  static final int TITLE_MAX = 200;
+  static final int BODY_MAX = 100_000;
+  static final int EXCERPT_MAX = 300;
+  static final int TAGS_MAX = 10;
+  static final int TAG_MAX = 50;
+
+  private final PostRepository posts;
+  private final IdentityApi identity;
+
+  PostService(PostRepository posts, IdentityApi identity) {
+    this.posts = posts;
+    this.identity = identity;
+  }
+
+  private UUID siteId() {
+    return identity
+        .currentAccount()
+        .orElseThrow(() -> new IllegalStateException("No signed-in writer"))
+        .siteId();
+  }
+
+  @Transactional(readOnly = true)
+  Page<PostSummary> list(int page) {
+    return posts.findSummaries(siteId(), PageRequest.of(Math.max(page, 0), PAGE_SIZE));
+  }
+
+  @Transactional
+  Post create() {
+    return posts.save(Post.draft(siteId(), now()));
+  }
+
+  @Transactional(readOnly = true)
+  Post get(UUID id) {
+    return posts.findByIdAndSiteId(id, siteId()).orElseThrow(PostNotFoundException::new);
+  }
+
+  /**
+   * Saves the form. Hibernate ignores a version set on a managed entity, so the form's version is
+   * compared here. A save that changes nothing leaves the version and the edit time alone.
+   *
+   * @throws PostNotFoundException no such post on this site
+   * @throws StalePostException the post changed since the form loaded
+   * @throws InvalidPostException a field is over its limit
+   */
+  @Transactional
+  Post save(UUID id, PostForm form) {
+    Post post = posts.findByIdAndSiteId(id, siteId()).orElseThrow(PostNotFoundException::new);
+    if (form.version() == null || form.version() != post.getVersion()) {
+      throw new StalePostException();
+    }
+    // The title is one line. A pasted line break becomes a space.
+    String title = form.title().replaceAll("\\R", " ");
+    String markdown = normaliseLineEndings(form.markdown());
+    String excerpt = normaliseLineEndings(form.excerpt());
+    List<String> tags = normaliseTags(form.tags());
+    check("Title", title.length(), TITLE_MAX);
+    check("Body", markdown.length(), BODY_MAX);
+    check("Excerpt", excerpt.length(), EXCERPT_MAX);
+    if (tags.size() > TAGS_MAX) {
+      throw new InvalidPostException(
+          "Tags: at most %d tags per post. Remove some and save again.".formatted(TAGS_MAX));
+    }
+    for (String tag : tags) {
+      if (tag.length() > TAG_MAX) {
+        throw new InvalidPostException(
+            "Tags: each tag can have at most %d characters. Shorten \"%s\" and save again."
+                .formatted(TAG_MAX, abbreviate(tag)));
+      }
+    }
+
+    boolean changed = false;
+    if (!title.equals(post.getTitle())) {
+      post.setTitle(title);
+      changed = true;
+    }
+    if (!markdown.equals(post.getMarkdown())) {
+      post.setMarkdown(markdown);
+      changed = true;
+    }
+    if (!excerpt.equals(post.getExcerpt())) {
+      post.setExcerpt(excerpt);
+      changed = true;
+    }
+    if (!tags.equals(post.getTags())) {
+      post.setTags(tags);
+      changed = true;
+    }
+    if (!changed) {
+      return post;
+    }
+    post.touch(now());
+    try {
+      // Flush now, so a concurrent save shows up here and not at commit.
+      return posts.saveAndFlush(post);
+    } catch (OptimisticLockingFailureException e) {
+      throw new StalePostException();
+    }
+  }
+
+  /**
+   * One delete query on id and site. It needs no version, so a running autosave cannot block it.
+   */
+  @Transactional
+  void delete(UUID id) {
+    if (posts.deleteByIdAndSiteId(id, siteId()) == 0) {
+      throw new PostNotFoundException();
+    }
+  }
+
+  static String normaliseLineEndings(String text) {
+    return text.replace("\r\n", "\n").replace('\r', '\n');
+  }
+
+  /** Splits on commas, trims, lowercases and removes duplicates, keeping the first of each. */
+  static List<String> normaliseTags(String typed) {
+    LinkedHashSet<String> tags = new LinkedHashSet<>();
+    for (String part : typed.split(",")) {
+      String tag = part.strip().toLowerCase(Locale.ROOT);
+      if (!tag.isEmpty()) {
+        tags.add(tag);
+      }
+    }
+    return new ArrayList<>(tags);
+  }
+
+  private static void check(String field, int length, int max) {
+    if (length > max) {
+      throw new InvalidPostException(
+          "%s is %,d characters long. The limit is %,d. Shorten it and save again."
+              .formatted(field, length, max));
+    }
+  }
+
+  private static String abbreviate(String tag) {
+    return tag.length() <= 20 ? tag : tag.substring(0, 20) + "…";
+  }
+
+  private static Instant now() {
+    // PostgreSQL keeps microseconds.
+    return Instant.now().truncatedTo(ChronoUnit.MICROS);
+  }
+}
