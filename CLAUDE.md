@@ -6,17 +6,22 @@ Blog content management platform: writers draft in Markdown and publish; externa
 - Full check (needs Docker): `./mvnw clean verify`
 - One test class: `./mvnw test -Dtest=ClassName`
 - Run locally with Keycloak sign-in (starts `compose.yaml`): `./mvnw spring-boot:run -Dspring-boot.run.profiles=local`
+- Add sample posts to the running local app (needs `uv`): `cd data && uv run seed.py`, with `--edge-cases` for empty, very long and right-to-left posts
+- Remove them again: `cd data && uv run clean.py`
 
 ## Where to look
 - Product scope: `docs/PRD.md`
 - Design and module rules: `docs/ARCHITECTURE.md`
 - Look, layout and which design skills to use: `docs/DESIGN.md`. Read it before planning or creating a page.
 - UI components (Shadleaf): `.claude/rules/shadleaf.md`. Read it before planning or creating a page.
+- Sample data scripts and their options: `data/README.md`
 - Feature specs: `specs/`. Read the relevant spec before writing code.
 
 ## Working rules
 - Build one spec at a time. Ask before going beyond it.
 - A task is done when `./mvnw clean verify` passes. Show the output.
+- Fill and clean the local database only with `seed.py` and `clean.py` in `data/`, never with SQL or one-off scripts. Clean up after a check. Automated tests create their own data and never use these scripts.
+- If a change to the sign-in, editor, preview or publish forms breaks the scripts, update `data/client.py` with it.
 - Check the current docs for the pinned version before using a library API.
 
 ## Versions
@@ -38,3 +43,4 @@ Blog content management platform: writers draft in Markdown and publish; externa
 - Spring Boot 4 uses Jackson 3 (`tools.jackson`); annotations stay in `com.fasterxml.jackson.annotation`.
 - Use `@MockitoBean`, not `@MockBean`.
 - PostgreSQL 18 Docker volumes mount at `/var/lib/postgresql`.
+- To empty the local database: stop the app, then `docker compose rm -sfv postgres && docker compose up -d postgres`. The second command is needed because Spring Boot starts no Compose service while another one, such as Keycloak, is running. Flyway rebuilds the schema when the app starts.

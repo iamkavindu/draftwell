@@ -120,4 +120,4 @@ Manual checks with the `local` profile:
 1. Type and click Preview straight away: the preview has the last words typed.
 2. Open the preview, edit the post in another tab, then publish: nothing goes out and the page asks you to check again.
 3. Publish, edit, and look at the list: it shows changes not yet public.
-4. Run `emil:break-ui` on the preview with a long title, a wide table and a long line of code. Only the table and the code may scroll sideways.
+4. Run `emil:break-ui` on the preview with a long title, a wide table and a long line of code. Only the table and the code may scroll sideways. `uv run seed.py --edge-cases` in `data/` adds a post with a long title; add the table and the code to it by hand.
