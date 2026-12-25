@@ -1,0 +1,39 @@
+# Draftwell
+
+Blog content management platform: writers draft in Markdown and publish; external sites read published posts through a public API.
+
+## Commands
+- Full check (needs Docker): `./mvnw clean verify`
+- One test class: `./mvnw test -Dtest=ClassName`
+- Run locally with Keycloak sign-in (starts `compose.yaml`): `./mvnw spring-boot:run -Dspring-boot.run.profiles=local`
+
+## Where to look
+- Product scope: `docs/PRD.md`
+- Design and module rules: `docs/ARCHITECTURE.md`
+- UI components (Shadleaf): `.claude/rules/shadleaf.md`. Read it before planning or creating a page.
+- Feature specs: `specs/`. Read the relevant spec before writing code.
+
+## Working rules
+- Build one spec at a time. Ask before going beyond it.
+- A task is done when `./mvnw clean verify` passes. Show the output.
+- Check the current docs for the pinned version before using a library API.
+
+## Versions
+- Do not change versions unless asked.
+- Boot-managed dependencies have no explicit version.
+- htmx library, springdoc, Shadleaf: check their Spring Boot compatibility before an upgrade.
+
+## Conventions
+- Module boundaries are enforced by ArchUnit. Do not weaken a rule to make code pass.
+- Schema changes go in new Flyway migrations. Never edit an applied one.
+- Every query for writer data is scoped by the owning site. Test cross-user access.
+- The public API reads published snapshots only.
+- Never commit secrets. The only exception is the throwaway Keycloak credentials for local use.
+- Sign-in must work with both GitHub (`prod` profile) and Keycloak (`local` profile). Provider differences stay in configuration and `identity.internal`.
+
+## Gotchas
+- Shadleaf serves its CSS and JavaScript from `/shadleaf/**`. Permit that path explicitly in the security configuration, or the sign-in page is unstyled.
+- Keycloak uses OpenID Connect and GitHub plain OAuth2, so Spring Security calls `OidcUserService` for one and `OAuth2UserService` for the other. A sign-in rule must be applied to both.
+- Spring Boot 4 uses Jackson 3 (`tools.jackson`); annotations stay in `com.fasterxml.jackson.annotation`.
+- Use `@MockitoBean`, not `@MockBean`.
+- PostgreSQL 18 Docker volumes mount at `/var/lib/postgresql`.
