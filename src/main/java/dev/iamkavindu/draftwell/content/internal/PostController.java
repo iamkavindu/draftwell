@@ -1,6 +1,7 @@
 package dev.iamkavindu.draftwell.content.internal;
 
 import io.github.wimdeblauwe.shadleaf.toast.Toast;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Instant;
 import java.util.List;
@@ -49,15 +50,24 @@ class PostController {
     model.addAttribute("postName", dialogName(post.getTitle()));
     model.addAttribute("form", PostForm.of(post));
     model.addAttribute("version", post.getVersion());
+    model.addAttribute("statusLabel", posts.statusLabel(post));
+    model.addAttribute("published", PostStatus.PUBLISHED.equals(post.getStatus()));
     return "posts/editor";
   }
 
   /**
    * Save button and autosave. The answer is always the status fragment: the message and the hidden
-   * version input. 200 saved, 409 edited elsewhere, 422 over a limit.
+   * version input. 200 saved, 409 edited elsewhere, 422 over a limit. A save from the Preview
+   * button ({@code then=preview}) that succeeded also tells htmx to open the preview.
    */
   @PostMapping("/posts/{id}")
-  String save(@PathVariable UUID id, PostForm form, Model model, HttpServletResponse response) {
+  String save(
+      @PathVariable UUID id,
+      PostForm form,
+      @RequestParam(required = false) String then,
+      Model model,
+      HttpServletRequest request,
+      HttpServletResponse response) {
     if (form.version() == null) {
       response.setStatus(HttpStatus.BAD_REQUEST.value());
       return null;
@@ -71,6 +81,10 @@ class PostController {
       Instant now = Instant.now();
       model.addAttribute("savedAtIso", now.toString());
       model.addAttribute("savedAtText", TimeText.time(now));
+      model.addAttribute("statusLabel", posts.statusLabel(saved));
+      if ("preview".equals(then)) {
+        response.setHeader("HX-Redirect", request.getContextPath() + "/posts/" + id + "/preview");
+      }
     } catch (StalePostException e) {
       response.setStatus(HttpStatus.CONFLICT.value());
       model.addAttribute("kind", "conflict");

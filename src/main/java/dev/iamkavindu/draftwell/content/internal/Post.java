@@ -37,6 +37,12 @@ class Post {
   @Column(nullable = false)
   private String status = "DRAFT";
 
+  @Column(length = 80)
+  private String slug;
+
+  @Column(name = "first_published_at")
+  private Instant firstPublishedAt;
+
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;
 
@@ -87,6 +93,15 @@ class Post {
     return status;
   }
 
+  /** Null until the first publish. */
+  String getSlug() {
+    return slug;
+  }
+
+  Instant getFirstPublishedAt() {
+    return firstPublishedAt;
+  }
+
   Instant getUpdatedAt() {
     return updatedAt;
   }
@@ -109,6 +124,19 @@ class Post {
 
   void setTags(List<String> tags) {
     this.tags = new ArrayList<>(tags);
+  }
+
+  /** The slug and publish date are set the first time and then kept. */
+  void publish(String slug, Instant now) {
+    if (this.slug == null) {
+      this.slug = slug;
+      this.firstPublishedAt = now;
+    }
+    this.status = PostStatus.PUBLISHED;
+  }
+
+  void unpublish() {
+    this.status = PostStatus.UNPUBLISHED;
   }
 
   void touch(Instant now) {

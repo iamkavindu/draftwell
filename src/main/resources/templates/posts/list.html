@@ -34,7 +34,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr th:each="post : ${posts.content}">
+        <tr th:each="post : ${posts.content}" th:attr="data-status=${post.statusLabel}">
           <td>
             <a class="post-title" th:href="@{/posts/{id}(id=${post.id})}"
                th:text="${post.displayTitle}" th:title="${post.displayTitle}">Title</a>

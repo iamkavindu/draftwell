@@ -37,7 +37,8 @@ Slugs are unique per site. Tags are `varchar(50)[]` with a GIN index on publishe
 
 ## Publishing
 - Publish renders, sanitizes and upserts `published_post` in one transaction.
-- Unpublish deletes the snapshot and sets the status.
+- Unpublish deletes the snapshot and sets the status. Deleting a post deletes its snapshot too.
+- Preview and publish share one renderer. Raw HTML in Markdown is escaped, then the output is sanitized against an allowlist.
 - Image references (`media:<id>`) become CDN URLs at publish time.
 
 ## Interfaces

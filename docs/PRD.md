@@ -17,8 +17,8 @@ Publishing to a portfolio or blog site should not require writing posts inside t
 ### Writing
 - A new post is always a draft.
 - Markdown editor with manual save and autosave.
-- Publish, republish and unpublish.
-- Delete a post, after confirming. It cannot be undone.
+- Preview, publish, republish and unpublish. Publishing happens from the preview.
+- Delete a post, after confirming. It cannot be undone, and a published post disappears for readers at once.
 - Autosave never changes what readers see.
 - The slug is fixed after first publish.
 - Tags, and an optional excerpt (generated if blank).

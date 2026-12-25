@@ -19,9 +19,14 @@
         <h1>Edit post</h1>
       </div>
       <div id="save-status" role="status"><th:block th:replace="~{posts/editor :: save-status}"></th:block></div>
-      <sl:button type="submit">Save</sl:button>
+      <div class="editor-actions">
+        <!--/* Save first, so that Enter saves. */-->
+        <sl:button type="submit">Save</sl:button>
+        <sl:button type="submit" name="then" value="preview" variant="outline">Preview</sl:button>
+      </div>
       <p id="save-error" role="alert" hidden></p>
     </div>
+    <p class="post-status">Status: <span id="post-status" th:text="${statusLabel}">Draft</span></p>
     <sl:field-group>
       <sl:field th:field="*{title}">
         <sl:field-label class="sr-only">Title</sl:field-label>
@@ -45,8 +50,23 @@
   </form>
 
   <div class="danger-zone">
+    <sl:button th:if="${published}" variant="outline" commandfor="unpublish-post" command="show-modal">Unpublish</sl:button>
     <sl:button variant="destructive" commandfor="delete-post" command="show-modal">Delete post</sl:button>
   </div>
+
+  <th:block th:if="${published}">
+    <form id="unpublish-form" th:action="@{/posts/{id}/unpublish(id=${postId})}" method="post"></form>
+    <sl:alert-dialog id="unpublish-post" size="sm">
+      <sl:alert-dialog-header>
+        <sl:alert-dialog-title th:text="|Unpublish “${postName}”?|">Unpublish this post?</sl:alert-dialog-title>
+        <sl:alert-dialog-description>Links to the post will stop working. The post is kept here, and you can publish it again.</sl:alert-dialog-description>
+      </sl:alert-dialog-header>
+      <sl:alert-dialog-footer>
+        <sl:alert-dialog-cancel/>
+        <sl:button type="submit" form="unpublish-form">Unpublish post</sl:button>
+      </sl:alert-dialog-footer>
+    </sl:alert-dialog>
+  </th:block>
 
   <!-- Outside the editor form, because HTML forms cannot be nested, and outside the dialog, because
        Shadleaf only lays out a header and footer that are the dialog's own children. -->
@@ -55,7 +75,7 @@
     <sl:alert-dialog-header>
       <sl:alert-dialog-media variant="destructive"><sl:icon name="trash-2"/></sl:alert-dialog-media>
       <sl:alert-dialog-title th:text="|Delete “${postName}”?|">Delete this post?</sl:alert-dialog-title>
-      <sl:alert-dialog-description>This cannot be undone. The post and its text are removed for good.</sl:alert-dialog-description>
+      <sl:alert-dialog-description>This cannot be undone. The post and its text are removed for good.<th:block th:if="${published}"> It also disappears for readers. To take it down and keep your text, unpublish it instead.</th:block></sl:alert-dialog-description>
     </sl:alert-dialog-header>
     <sl:alert-dialog-footer>
       <sl:alert-dialog-cancel/>
@@ -69,6 +89,9 @@
   <input type="hidden" name="version" th:value="${version}"/>
   <span th:if="${kind == 'saved'}">Saved at
     <time data-format="time" th:datetime="${savedAtIso}" th:text="${savedAtText}">10:00:00 UTC</time></span>
+  <!--/* htmx puts this in the status line, outside the save message. */-->
+  <hx-partial th:if="${kind == 'saved'}" hx-target="#post-status" hx-swap="innerHTML"
+              th:text="${statusLabel}">Draft</hx-partial>
   <p role="alert" th:if="${kind == 'conflict'}">
     Not saved: this post was edited elsewhere. Your text here is kept.
     <a th:href="@{/posts/{id}(id=${postId})}" target="_blank" rel="noopener">Open the latest version in a new tab</a>

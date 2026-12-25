@@ -10,6 +10,7 @@
   let edits = 0; // number of edits made so far
   let savedEdits = 0; // number of edits the last good save included
   let leaving = false; // true while deleting: no warning
+  let previewWanted = false; // Preview was pressed and no request has delivered it yet
 
   function showError(text) {
     errorBox.textContent = text;
@@ -25,6 +26,12 @@
     edits++;
   });
 
+  // While a save runs, only the last request waiting is kept. Typing after pressing Preview
+  // would replace the Preview request with an autosave, so the wish is remembered here.
+  form.addEventListener('submit', (event) => {
+    previewWanted = event.submitter?.value === 'preview';
+  });
+
   // A title is one line: Enter does not add a line break, and does not submit either.
   form.elements.title.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') event.preventDefault();
@@ -38,6 +45,7 @@
     const body = ctx.request.body;
     for (const name of FIELDS) body.set(name, form.elements[name].value);
     body.set('version', form.elements.version.value);
+    if (previewWanted) body.set('then', 'preview');
     ctx.sentEdits = edits;
   });
 
@@ -45,6 +53,8 @@
     const ctx = event.detail.ctx;
     if (ctx.sourceElement !== form) return;
     const status = ctx.response.status;
+    // Delivered, or the save failed and the writer stays here.
+    if (status !== 200 || ctx.request.body.has('then')) previewWanted = false;
     if (status === 200) {
       savedEdits = Math.max(savedEdits, ctx.sentEdits ?? 0);
     }
@@ -70,6 +80,7 @@
   document.addEventListener('htmx:error', (event) => {
     const ctx = event.detail.ctx;
     if (!ctx || ctx.sourceElement !== form) return;
+    previewWanted = false;
     showError('Not saved. Your text is still here. Check your connection and press Save.');
   });
 

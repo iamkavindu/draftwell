@@ -25,10 +25,12 @@ class PostService {
   static final int TAG_MAX = 50;
 
   private final PostRepository posts;
+  private final PublishedPostRepository published;
   private final IdentityApi identity;
 
-  PostService(PostRepository posts, IdentityApi identity) {
+  PostService(PostRepository posts, PublishedPostRepository published, IdentityApi identity) {
     this.posts = posts;
+    this.published = published;
     this.identity = identity;
   }
 
@@ -52,6 +54,17 @@ class PostService {
   @Transactional(readOnly = true)
   Post get(UUID id) {
     return posts.findByIdAndSiteId(id, siteId()).orElseThrow(PostNotFoundException::new);
+  }
+
+  /** The status text for a post, comparing it with its public copy. */
+  @Transactional(readOnly = true)
+  String statusLabel(Post post) {
+    Instant republishedAt =
+        published
+            .findByPostIdAndSiteId(post.getId(), siteId())
+            .map(PublishedPost::getRepublishedAt)
+            .orElse(null);
+    return PostStatus.label(post.getStatus(), post.getUpdatedAt(), republishedAt);
   }
 
   /**

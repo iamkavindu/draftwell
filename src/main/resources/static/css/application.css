@@ -63,12 +63,14 @@
 }
 
 /* Shadleaf's small dialog is 20rem wide, which is the whole of a 320px screen. */
-#delete-post {
+#delete-post,
+#unpublish-post {
   max-width: min(20rem, calc(100% - 2rem));
 }
 
 /* A pasted URL as a title has no place to break. */
-#delete-post-title {
+#delete-post-title,
+#unpublish-post-title {
   overflow-wrap: anywhere;
 }
 
@@ -148,12 +150,26 @@
   display: none;
 }
 
-.editor-bar:has(#save-error:not([hidden])) .button,
-#save-status:has([role="alert"]) + .button {
+.editor-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.editor-bar:has(#save-error:not([hidden])) .editor-actions,
+#save-status:has([role="alert"]) + .editor-actions {
   margin-inline-start: auto;
 }
 
+.post-status {
+  margin-block: 0 1rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
 .danger-zone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   margin-block-start: 3rem;
   padding-block-start: 1rem;
   border-block-start: 1px solid var(--border);
@@ -198,7 +214,20 @@
     min-width: 0;
   }
 
+  /* A long status wraps, so the row still fits the screen. */
+  #posts-table td:nth-child(2),
+  #posts-table td:nth-child(2) .badge {
+    height: auto;
+    white-space: normal;
+  }
+
+  /* The long status leaves no room beside it for the time. */
+  #posts-table tr[data-status*="changes"] td:last-child {
+    grid-column: 1 / -1;
+  }
+
   #posts-table td:last-child {
+    white-space: normal;
     color: var(--muted-foreground);
   }
 }
@@ -247,3 +276,105 @@
   font-size: inherit;
   font-weight: inherit;
 }
+
+/* The preview. Long words and titles wrap; only tables and code blocks scroll sideways. */
+.preview {
+  max-width: 48rem;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+
+.preview-title {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.preview-tags .badge {
+  height: auto;
+  white-space: normal;
+}
+
+.preview-excerpt {
+  margin-block: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.post-body {
+  margin-block: 1.5rem 2rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--border);
+  line-height: 1.75;
+}
+
+.post-body :is(p, ul, ol, blockquote, pre, table, hr) {
+  margin-block: 0 1rem;
+}
+
+.post-body :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: 1.5rem 0.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.post-body h1 { font-size: 1.75rem; }
+.post-body h2 { font-size: 1.5rem; }
+.post-body h3 { font-size: 1.25rem; }
+
+.post-body ul { list-style: disc; padding-inline-start: 1.5rem; }
+.post-body ol { list-style: decimal; padding-inline-start: 1.5rem; }
+
+.post-body a { text-decoration: underline; }
+
+.post-body img { max-width: 100%; height: auto; }
+
+.post-body blockquote {
+  padding-inline-start: 1rem;
+  border-inline-start: 3px solid var(--border);
+  color: var(--muted-foreground);
+}
+
+.post-body code { font-family: var(--font-mono); font-size: 0.9em; }
+
+.post-body pre {
+  overflow-x: auto;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--muted);
+  overflow-wrap: normal;
+}
+
+.post-body table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  overflow-wrap: normal;
+}
+
+.post-body :is(th, td) {
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--border);
+}
+
+.preview-publish {
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.preview-publish .field { margin-block-end: 1rem; }
+
+.preview-slug {
+  margin-block-end: 1rem;
+}
+
+.preview .alert { margin-block-end: 1rem; }

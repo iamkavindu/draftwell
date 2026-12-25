@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
+      th:replace="~{layout/main :: layout('Preview', ~{::#page-content}, ~{})}">
+<body>
+<div id="page-content" class="preview">
+  <p><sl:button as="a" variant="link" th:href="@{/posts/{id}(id=${preview.postId})}">
+    <sl:slot name="icon-start"><sl:icon name="arrow-left"/></sl:slot>
+    Back to editor
+  </sl:button></p>
+
+  <sl:alert th:if="${stale}" variant="warning" role="alert">
+    <sl:alert-title>Nothing was published</sl:alert-title>
+    <sl:alert-description>The post was edited after you opened the preview. This is the new version. Check it and publish again.</sl:alert-description>
+  </sl:alert>
+
+  <article>
+    <h1 class="preview-title" th:text="${#strings.isEmpty(#strings.trim(preview.title))} ? 'Untitled' : ${preview.title}">Title</h1>
+    <p class="field-error" id="title-error" th:if="${errors['title'] != null}">
+      <th:block th:text="${errors['title']}">Add a title.</th:block>
+      <a th:href="@{/posts/{id}(id=${preview.postId})}">Edit the title</a>
+    </p>
+    <ul class="preview-tags" aria-label="Tags" th:if="${!preview.tags.isEmpty()}">
+      <li th:each="tag : ${preview.tags}"><sl:badge variant="secondary" th:text="${tag}">tag</sl:badge></li>
+    </ul>
+    <p class="preview-excerpt" th:if="${!preview.excerpt.isEmpty()}" th:text="${preview.excerpt}">Excerpt</p>
+    <!--/* The one place for th:utext: the HTML comes from MarkdownRenderer, which sanitizes it. */-->
+    <div class="post-body">
+      <p class="field-error" id="body-error" th:if="${errors['body'] != null}">
+        <th:block th:text="${errors['body']}">Write something.</th:block>
+        <a th:href="@{/posts/{id}(id=${preview.postId})}">Edit the body</a>
+      </p>
+      <th:block th:utext="${preview.html}"></th:block>
+    </div>
+  </article>
+
+  <form class="preview-publish" th:action="@{/posts/{id}/publish(id=${preview.postId})}" method="post" novalidate>
+    <input type="hidden" name="version" th:value="${preview.version}"/>
+    <p class="preview-slug" th:if="${preview.slugFixed}">Slug: <code th:text="${preview.slug}">my-post</code></p>
+    <sl:field for="slug" th:unless="${preview.slugFixed}"
+              th:attr="data-invalid=${errors['slug'] != null ? 'true' : null}">
+      <sl:field-label>Slug</sl:field-label>
+      <sl:field-description>The end of the post's address. It cannot be changed after publishing.</sl:field-description>
+      <sl:input name="slug" th:value="${slug}" autocomplete="off" autocapitalize="none" spellcheck="false"
+                th:attr="aria-invalid=${errors['slug'] != null ? 'true' : null},
+                         aria-describedby=${errors['slug'] != null ? 'slug-description slug-error' : 'slug-description'}"/>
+      <sl:field-error th:if="${errors['slug'] != null}" id="slug-error"><th:block th:text="${errors['slug']}">Taken.</th:block></sl:field-error>
+    </sl:field>
+    <sl:button type="submit" th:text="${preview.published} ? 'Publish changes' : 'Publish'">Publish</sl:button>
+  </form>
+</div>
+</body>
+</html>

@@ -4,15 +4,16 @@ import java.time.Instant;
 import java.util.UUID;
 
 /** One row of the post list. Leaves out the body, which can be large. */
-public record PostSummary(UUID id, String title, String status, Instant updatedAt) {
+public record PostSummary(
+    UUID id, String title, String status, Instant updatedAt, Instant republishedAt) {
 
   public String displayTitle() {
     return title.isBlank() ? "Untitled" : title;
   }
 
-  /** "Draft", "Published" or "Unpublished". */
+  /** See {@link PostStatus#label}. */
   public String statusLabel() {
-    return status.charAt(0) + status.substring(1).toLowerCase();
+    return PostStatus.label(status, updatedAt, republishedAt);
   }
 
   public String updatedAtIso() {
