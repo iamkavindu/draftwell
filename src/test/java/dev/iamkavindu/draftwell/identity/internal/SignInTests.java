@@ -2,6 +2,7 @@ package dev.iamkavindu.draftwell.identity.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -14,6 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dev.iamkavindu.draftwell.TestcontainersConfiguration;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +28,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
@@ -39,6 +45,7 @@ import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * Sign-in tests. They call the same user services the security filter chain is configured with, so
@@ -155,17 +162,64 @@ class SignInTests {
     }
 
     @Test
-    void signInPageShowsAMessageAfterRejection() throws Exception {
-        mvc.perform(get("/login").param("error", ""))
+    void signInPageTellsARefusedAccountFromAFailedSignIn() throws Exception {
+        assertThat(signInPage("/login?denied"))
+                .contains("not allowed to sign in")
+                .doesNotContain("did not work");
+        assertThat(signInPage("/login?error")).contains("did not work").doesNotContain("not allowed");
+    }
+
+    private String signInPage(String url) throws Exception {
+        return mvc.perform(get(url))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("not allowed to sign in")));
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"github", "keycloak"})
+    void aRefusedAccountIsSentToTheRefusalMessage(String provider) throws Exception {
+        var refusal =
+                catchThrowableOfType(OAuth2AuthenticationException.class, () -> signIn(provider, GITHUB_OUTSIDER));
+        var response = new MockHttpServletResponse();
+
+        SecurityConfig.signInFailureHandler().onAuthenticationFailure(new MockHttpServletRequest(), response, refusal);
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login?denied");
+    }
+
+    @Test
+    void anExpiredSignInIsNotReportedAsARefusal() throws Exception {
+        mvc.perform(get("/login/oauth2/code/github").param("code", "x").param("state", "unknown"))
+                .andExpect(redirectedUrl("/login?error"));
+    }
+
+    /** Cancelling at the provider comes back as access_denied. Nobody was refused here. */
+    @Test
+    void cancellingAtTheProviderIsNotReportedAsARefusal() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String providerUrl = mvc.perform(get("/oauth2/authorization/github").session(session))
+                .andReturn()
+                .getResponse()
+                .getRedirectedUrl();
+        String state = UriComponentsBuilder.fromUriString(providerUrl)
+                .build()
+                .getQueryParams()
+                .getFirst("state");
+
+        mvc.perform(get("/login/oauth2/code/github")
+                        .session(session)
+                        .param("error", "access_denied")
+                        .param("state", URLDecoder.decode(state, StandardCharsets.UTF_8)))
+                .andExpect(redirectedUrl("/login?error"));
     }
 
     /** Anonymous /error or /favicon.ico must not be saved as the post-sign-in destination. */
     @ParameterizedTest
     @ValueSource(strings = {"/error", "/favicon.ico"})
     void errorAndFaviconAreNotSavedAsSignInDestination(String path) throws Exception {
-        org.springframework.mock.web.MockHttpSession session = new org.springframework.mock.web.MockHttpSession();
+        MockHttpSession session = new MockHttpSession();
 
         mvc.perform(get(path).session(session))
                 .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl())

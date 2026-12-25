@@ -84,15 +84,17 @@
     showError('Not saved. Your text is still here. Check your connection and press Save.');
   });
 
-  // The question names the post as it is on screen now, not as it was when the page loaded.
-  const deleteTitle = document.getElementById('delete-post-title');
-  document.querySelector('[commandfor="delete-post"]')?.addEventListener('click', () => {
-    if (!deleteTitle) return;
-    let title = form.elements.title.value.trim() || 'Untitled';
-    // Keep in step with PostController.dialogName.
-    if (title.length > 80) title = `${title.slice(0, 80)}\u2026`;
-    deleteTitle.textContent = `Delete \u201C${title}\u201D?`;
-  });
+  // The questions name the post as it is on screen now, not as it was when the page loaded.
+  for (const [dialog, verb] of [['delete-post', 'Delete'], ['unpublish-post', 'Unpublish']]) {
+    const question = document.getElementById(`${dialog}-title`);
+    document.querySelector(`[commandfor="${dialog}"]`)?.addEventListener('click', () => {
+      if (!question) return;
+      let title = form.elements.title.value.trim() || 'Untitled';
+      // Keep in step with PostController.dialogName.
+      if (title.length > 80) title = `${title.slice(0, 80)}\u2026`;
+      question.textContent = `${verb} \u201C${title}\u201D?`;
+    });
+  }
 
   // Deleting asks its own question. It must not also trigger the unsaved-text warning.
   const deleteForm = document.getElementById('delete-form');

@@ -15,13 +15,16 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.DelegatingAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.util.matcher.RequestHeaderRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
@@ -76,6 +79,20 @@ class SecurityConfig {
         };
     }
 
+    /**
+     * A refused account and a sign-in that went wrong, such as an expired attempt or an unreachable
+     * provider, get different messages on the sign-in page.
+     */
+    static AuthenticationFailureHandler signInFailureHandler() {
+        AuthenticationFailureHandler refused = new SimpleUrlAuthenticationFailureHandler("/login?denied");
+        AuthenticationFailureHandler failed = new SimpleUrlAuthenticationFailureHandler("/login?error");
+        return (request, response, exception) -> {
+            boolean notAllowed = exception instanceof OAuth2AuthenticationException oauth2
+                    && SignInService.NOT_ALLOWED.equals(oauth2.getError().getErrorCode());
+            (notAllowed ? refused : failed).onAuthenticationFailure(request, response, exception);
+        };
+    }
+
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http, SignInOAuth2UserService oauth2UserService, SignInOidcUserService oidcUserService)
@@ -97,7 +114,7 @@ class SecurityConfig {
                         .anyRequest()
                         .authenticated())
                 .oauth2Login(login -> login.loginPage("/login")
-                        .failureUrl("/login?error")
+                        .failureHandler(signInFailureHandler())
                         .userInfoEndpoint(userInfo ->
                                 userInfo.userService(oauth2UserService).oidcUserService(oidcUserService)))
                 // POST /logout with CSRF (the default). Ends only this application's session.

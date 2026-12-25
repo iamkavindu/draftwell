@@ -15,7 +15,7 @@ final class Slugs {
 
     /** Latin letters that Unicode does not split into a letter and an accent. */
     private static final Map<String, String> LETTERS =
-            Map.of("ß", "ss", "æ", "ae", "œ", "oe", "ø", "o", "đ", "d", "ð", "d", "ł", "l", "þ", "th");
+            Map.of("ı", "i", "ß", "ss", "æ", "ae", "œ", "oe", "ø", "o", "đ", "d", "ð", "d", "ł", "l", "þ", "th");
 
     private Slugs() {}
 

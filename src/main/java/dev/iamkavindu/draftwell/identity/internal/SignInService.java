@@ -13,7 +13,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 class SignInService {
 
-    static final String ACCESS_DENIED = "access_denied";
+    /** Our own code. Providers send the standard {@code access_denied} when the person cancels. */
+    static final String NOT_ALLOWED = "account_not_allowed";
 
     private final AllowedSubjects allowedSubjects;
     private final AppUserRepository users;
@@ -40,7 +41,7 @@ class SignInService {
     void signIn(String provider, String subject, String email) {
         if (!allowedSubjects.isAllowed(provider, subject)) {
             throw new OAuth2AuthenticationException(
-                    new OAuth2Error(ACCESS_DENIED, "This account is not allowed to sign in.", null));
+                    new OAuth2Error(NOT_ALLOWED, "This account is not allowed to sign in.", null));
         }
         if (users.findByProviderAndSubject(provider, subject).isPresent()) {
             return;

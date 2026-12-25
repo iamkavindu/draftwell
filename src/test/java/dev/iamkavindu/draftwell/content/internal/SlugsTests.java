@@ -14,6 +14,7 @@ class SlugsTests {
     @Test
     void accentsAndSymbols() {
         assertThat(suggest("Crème brûlée à la Straße")).isEqualTo("creme-brulee-a-la-strasse");
+        assertThat(suggest("Kız Kulesi, İstanbul")).isEqualTo("kiz-kulesi-istanbul");
         assertThat(suggest("  C++ & Java: what's new?! ")).isEqualTo("c-java-whats-new");
     }
 
