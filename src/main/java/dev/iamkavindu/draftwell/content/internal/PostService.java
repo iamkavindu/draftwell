@@ -63,23 +63,34 @@ class PostService {
 
     /**
      * Saves the form. Hibernate ignores a version set on a managed entity, so the form's version is
-     * compared here. A save that changes nothing leaves the version and the edit time alone.
+     * compared here. A save that changes nothing leaves the version and the edit time alone, and
+     * succeeds whatever version it has.
      *
      * @throws PostNotFoundException no such post on this site
-     * @throws StalePostException the post changed since the form loaded
+     * @throws StalePostException the post changed since the form loaded, and the text differs
      * @throws InvalidPostException a field is over its limit
      */
     @Transactional
     Post save(UUID id, PostForm form) {
         Post post = posts.findByIdAndSiteId(id, identity.currentSiteId()).orElseThrow(PostNotFoundException::new);
-        if (form.version() == null || form.version() != post.getVersion()) {
-            throw new StalePostException();
-        }
         // The title is one line. A pasted line break becomes a space.
         String title = form.title().replaceAll("\\R", " ");
         String markdown = normaliseLineEndings(form.markdown());
         String excerpt = normaliseLineEndings(form.excerpt());
         List<String> tags = normaliseTags(form.tags());
+
+        // Before the version check: if the answer to a save was lost, the page sends the same text
+        // again with the old version. That text is already stored, so it is not a conflict.
+        if (title.equals(post.getTitle())
+                && markdown.equals(post.getMarkdown())
+                && excerpt.equals(post.getExcerpt())
+                && tags.equals(post.getTags())) {
+            return post;
+        }
+        if (form.version() == null || form.version() != post.getVersion()) {
+            throw new StalePostException();
+        }
+
         check("Title", title.length(), TITLE_MAX);
         check("Body", markdown.length(), BODY_MAX);
         check("Excerpt", excerpt.length(), EXCERPT_MAX);
@@ -95,26 +106,13 @@ class PostService {
             }
         }
 
-        boolean changed = false;
-        if (!title.equals(post.getTitle())) {
-            post.setTitle(title);
-            changed = true;
-        }
-        if (!markdown.equals(post.getMarkdown())) {
-            post.setMarkdown(markdown);
-            changed = true;
-        }
+        post.setTitle(title);
+        post.setMarkdown(markdown);
+        // An excerpt nobody has written stays null in the database.
         if (!excerpt.equals(post.getExcerpt())) {
             post.setExcerpt(excerpt);
-            changed = true;
         }
-        if (!tags.equals(post.getTags())) {
-            post.setTags(tags);
-            changed = true;
-        }
-        if (!changed) {
-            return post;
-        }
+        post.setTags(tags);
         post.touch(now());
         try {
             // Flush now, so a concurrent save shows up here and not at commit.
