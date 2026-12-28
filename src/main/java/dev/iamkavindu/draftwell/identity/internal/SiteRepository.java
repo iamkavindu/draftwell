@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 interface SiteRepository extends JpaRepository<Site, UUID> {
 
     Optional<Site> findByOwnerId(UUID ownerId);
+
+    Optional<Site> findBySiteKey(String siteKey);
 }

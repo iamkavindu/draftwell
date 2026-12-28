@@ -1,16 +1,19 @@
 package dev.iamkavindu.draftwell.identity.internal;
 
-import java.util.LinkedHashMap;
+import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.security.autoconfigure.web.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationTrustResolver;
 import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
@@ -26,7 +29,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.util.matcher.RequestHeaderRequestMatcher;
-import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.cors.CorsConfiguration;
 
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
@@ -52,11 +55,12 @@ class SecurityConfig {
      * Security uses the first one registered for requests that match none.
      */
     private static AuthenticationEntryPoint entryPoint() {
-        LinkedHashMap<RequestMatcher, AuthenticationEntryPoint> byRequest = new LinkedHashMap<>();
-        byRequest.put(new RequestHeaderRequestMatcher("HX-Request"), new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
-        DelegatingAuthenticationEntryPoint entryPoint = new DelegatingAuthenticationEntryPoint(byRequest);
-        entryPoint.setDefaultEntryPoint(new LoginUrlAuthenticationEntryPoint("/login"));
-        return entryPoint;
+        return DelegatingAuthenticationEntryPoint.builder()
+                .addEntryPointFor(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                        new RequestHeaderRequestMatcher("HX-Request"))
+                .defaultEntryPoint(new LoginUrlAuthenticationEntryPoint("/login"))
+                .build();
     }
 
     /**
@@ -91,6 +95,29 @@ class SecurityConfig {
                     && SignInService.NOT_ALLOWED.equals(oauth2.getError().getErrorCode());
             (notAllowed ? refused : failed).onAuthenticationFailure(request, response, exception);
         };
+    }
+
+    /**
+     * The public API: anyone may read, from any origin, and cookies are ignored. Everything else
+     * under its path is refused. CORS is set here and not as a bean, which could also reach the
+     * writer's pages.
+     */
+    @Bean
+    @Order(1)
+    SecurityFilterChain publicApiFilterChain(HttpSecurity http) throws Exception {
+        CorsConfiguration anyOrigin = new CorsConfiguration();
+        anyOrigin.setAllowedMethods(List.of("GET", "HEAD"));
+        anyOrigin.applyPermitDefaultValues();
+        http.securityMatcher("/api/v1/**")
+                .cors(cors -> cors.configurationSource(request -> anyOrigin))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(requests -> requests.requestMatchers(HttpMethod.GET)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.HEAD)
+                        .permitAll()
+                        .anyRequest()
+                        .denyAll());
+        return http.build();
     }
 
     @Bean

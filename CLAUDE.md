@@ -4,6 +4,7 @@ Blog content management platform: writers draft in Markdown and publish; externa
 
 ## Commands
 - Full check (needs Docker): `./mvnw clean verify`
+- Fix formatting, which the full check enforces: `./mvnw spotless:apply`
 - One test class: `./mvnw test -Dtest=ClassName`
 - Run locally with Keycloak sign-in (starts `compose.yaml`): `./mvnw spring-boot:run -Dspring-boot.run.profiles=local`
 - Add sample posts to the running local app (needs `uv`): `cd data && uv run seed.py`, with `--edge-cases` for empty, very long and right-to-left posts
@@ -20,7 +21,7 @@ Blog content management platform: writers draft in Markdown and publish; externa
 ## Working rules
 - Build one spec at a time. Ask before going beyond it.
 - A task is done when `./mvnw clean verify` passes. Show the output.
-- Fill and clean the local database only with `seed.py` and `clean.py` in `data/`, never with SQL or one-off scripts. Clean up after a check. Automated tests create their own data and never use these scripts.
+- Fill the local database only through the app or `seed.py` in `data/`. Clean it with `clean.py`, by deleting posts in the app, or with the full reset under Gotchas. Never use SQL or one-off scripts. Clean up after a check. Automated tests create their own data and never use these scripts.
 - If a change to the sign-in, editor, preview or publish forms breaks the scripts, update `data/client.py` with it.
 - Check the current docs for the pinned version before using a library API.
 
@@ -34,7 +35,8 @@ Blog content management platform: writers draft in Markdown and publish; externa
 - Schema changes go in new Flyway migrations. Never edit an applied one.
 - Every query for writer data is scoped by the owning site. Test cross-user access.
 - The public API reads published snapshots only.
-- Never commit secrets. The only exception is the throwaway Keycloak credentials for local use.
+- Prefer a published standard or the framework's own convention over a home-made format. An HTTP API starts with an OpenAPI contract next to its spec.
+- Never commit secrets. The only exception is throwaway credentials for local use.
 - Sign-in must work with both GitHub (`prod` profile) and Keycloak (`local` profile). Provider differences stay in configuration and `identity.internal`.
 
 ## Gotchas

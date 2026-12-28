@@ -11,15 +11,15 @@ import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** A signed-in writer: their site, and a request post-processor that signs requests in. */
-record Writer(UUID siteId, RequestPostProcessor signedIn) {
+public record Writer(UUID siteId, RequestPostProcessor signedIn) {
 
-    static void deleteAll(JdbcTemplate jdbc) {
+    public static void deleteAll(JdbcTemplate jdbc) {
         jdbc.update("delete from post");
         jdbc.update("delete from site");
         jdbc.update("delete from app_user");
     }
 
-    static Writer create(JdbcTemplate jdbc, ClientRegistrationRepository registrations, String subject) {
+    public static Writer create(JdbcTemplate jdbc, ClientRegistrationRepository registrations, String subject) {
         UUID userId = UUID.randomUUID();
         UUID siteId = UUID.randomUUID();
         jdbc.update(

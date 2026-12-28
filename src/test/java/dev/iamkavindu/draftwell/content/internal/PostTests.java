@@ -169,6 +169,22 @@ class PostTests {
         assertThat(after.getUpdatedAt()).isEqualTo(before.getUpdatedAt());
     }
 
+    /** The first save arrived but its answer did not, so the page still holds the old version. */
+    @Test
+    void sendingTheSameSaveAgainWithTheOldVersionSucceedsAndGivesTheCurrentVersion() throws Exception {
+        Post post = draftOf(ada);
+        mvc.perform(save(ada, post, 0, "T", "one\r\ntwo", "A, b", "e")).andExpect(status().isOk());
+        Post before = reload(post);
+
+        mvc.perform(save(ada, post, 0, "T", "one\r\ntwo", "A, b", "e"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"version\" value=\"1\"")));
+
+        Post after = reload(post);
+        assertThat(after.getVersion()).isEqualTo(before.getVersion());
+        assertThat(after.getUpdatedAt()).isEqualTo(before.getUpdatedAt());
+    }
+
     static List<Arguments> overTheLimit() {
         return List.of(
                 Arguments.of("title", "x".repeat(201), "Title"),

@@ -2,6 +2,7 @@
 paths:
   - "src/main/resources/templates/**/*.html"
   - "src/main/resources/static/**/*.css"
+  - "src/main/resources/static/**/*.js"
 ---
 
 # Shadleaf (`sl:` components)

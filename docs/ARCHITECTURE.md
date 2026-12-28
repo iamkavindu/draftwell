@@ -22,7 +22,7 @@ Each module's root package is its public API. `<module>.internal` is private to 
 - `published_post`: snapshot readers see, including rendered HTML.
 - `media`: owned by a site.
 
-Slugs are unique per site. Tags are `varchar(50)[]` with a GIN index on published posts; cover tag queries with a Testcontainers test.
+Slugs are unique per site. Tags are `varchar(50)[]` with a GIN index on published posts, ready for filtering by tag. A tag query must use array containment (`@>`): `= any(tags)` can never use that index.
 
 ## Sign-in
 | Profile | Provider | Protocol | Client settings |
@@ -39,17 +39,16 @@ Slugs are unique per site. Tags are `varchar(50)[]` with a GIN index on publishe
 - Publish renders, sanitizes and upserts `published_post` in one transaction.
 - Unpublish deletes the snapshot and sets the status. Deleting a post deletes its snapshot too.
 - Preview and publish share one renderer. Raw HTML in Markdown is escaped, then the output is sanitized against an allowlist.
-- Image references (`media:<id>`) become CDN URLs at publish time.
+- Image references (`media:<id>`) become CDN URLs at publish time (milestone 5).
 
 ## Interfaces
 - Writer UI: session authentication with CSRF protection.
+- Public API: anonymous, read-only, no session, callable from any origin without credentials. Contract: `specs/005-public-api.openapi.yaml`.
 - `GET /api/v1/sites/{siteKey}/posts`
-- `GET /api/v1/sites/{siteKey}/posts/{slug}` (`?format=markdown` for source)
+- `GET /api/v1/sites/{siteKey}/posts/{slug}`
 
-## Caching (milestone 5)
-- `Cache-Control: public, max-age=60, s-maxage=86400`, plus ETag.
-- Purge post and list URLs after commit, with retry.
-- Until purging exists, use a short `s-maxage`.
+## Caching
+API responses use an ETag and `Cache-Control: public, no-cache`. Add longer lifetimes only when measured load needs them.
 
 ## Testing
 - ArchUnit for module rules.
