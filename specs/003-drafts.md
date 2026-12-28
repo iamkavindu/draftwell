@@ -43,7 +43,8 @@ Defaults chosen for this spec. Change them here before building.
 - After a save, the page shows "Saved" with the time. The text fields are never replaced, so the cursor does not move.
 - Over a limit: 422, nothing is saved, and the message names the field.
 - Edited elsewhere since this page loaded: 409, nothing is saved, and the message links to the latest version in a new tab. The typed text stays.
-- Any other failure (signed out, server error, no network) keeps the typed text and shows "Not saved". If signed out, it says to copy the text before signing in again.
+- Any other failure (signed out, server error, no network) keeps the typed text and shows "Not saved". If signed out, it says to copy the text before signing in again. If the writer has signed in again since the page loaded (403), it says to copy the text and reload.
+- The browser's Back button never brings back old text with a newer version. The form has `autocomplete="off"`, so the page shows what is stored.
 - The save state and the Save button stay in view while the page scrolls. "Saved" is not shown next to "Not saved".
 - Leaving the page with unsaved text triggers the browser's warning.
 

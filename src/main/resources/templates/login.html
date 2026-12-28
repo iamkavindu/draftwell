@@ -3,11 +3,11 @@
       th:replace="~{layout/bare :: layout('Sign in', ~{::#page-content})}">
 <body>
 <div id="page-content">
-  <sl:card style="width:100%;max-width:24rem">
+  <sl:card>
     <sl:card-header>
       <sl:card-title><h1 class="card-heading">Sign in to Draftwell</h1></sl:card-title>
     </sl:card-header>
-    <sl:card-content style="display:flex;flex-direction:column;gap:0.75rem">
+    <sl:card-content class="sign-in">
       <sl:alert variant="destructive" th:if="${param.error}">
         <sl:alert-description>Sign-in did not work. Try again in a moment.</sl:alert-description>
       </sl:alert>

@@ -69,6 +69,9 @@
     if (status === 409 || status === 422) return;
     if (status === 401) {
       showError('Not saved: you are signed out. Copy your text before you sign in again.');
+    } else if (status === 403) {
+      // Signed in again in another tab: this page still has the old CSRF token.
+      showError('Not saved: this page is out of date. Copy your text, then reload the page.');
     } else if (status === 404) {
       showError('Not saved: this post was deleted');
     } else {
@@ -89,10 +92,11 @@
     const question = document.getElementById(`${dialog}-title`);
     document.querySelector(`[commandfor="${dialog}"]`)?.addEventListener('click', () => {
       if (!question) return;
-      let title = form.elements.title.value.trim() || 'Untitled';
+      const title = form.elements.title.value.trim() || 'Untitled';
       // Keep in step with PostController.dialogName.
-      if (title.length > 80) title = `${title.slice(0, 80)}\u2026`;
-      question.textContent = `${verb} \u201C${title}\u201D?`;
+      const characters = [...title]; // whole characters, so an emoji is never cut in half
+      const name = characters.length > 80 ? `${characters.slice(0, 80).join('')}\u2026` : title;
+      question.textContent = `${verb} \u201C${name}\u201D?`;
     });
   }
 

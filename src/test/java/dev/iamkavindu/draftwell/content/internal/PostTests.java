@@ -2,9 +2,9 @@ package dev.iamkavindu.draftwell.content.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -19,7 +19,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,22 +29,16 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** Drafts and the editor, through the real security chain and a PostgreSQL container. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class PostTests {
-
-    /** A signed-in writer: their site, and a request post-processor that signs requests in. */
-    record Writer(UUID siteId, RequestPostProcessor signedIn) {}
 
     @Autowired
     MockMvc mvc;
@@ -64,27 +57,12 @@ class PostTests {
 
     @BeforeEach
     void setUp() {
-        jdbc.update("delete from post");
-        jdbc.update("delete from site");
-        jdbc.update("delete from app_user");
-        ada = writer("1001");
-        grace = writer("1002");
+        Writer.deleteAll(jdbc);
+        ada = Writer.create(jdbc, registrations, "1001");
+        grace = Writer.create(jdbc, registrations, "1002");
     }
 
     // --- helpers -------------------------------------------------------------------------------
-
-    private Writer writer(String subject) {
-        UUID userId = UUID.randomUUID();
-        UUID siteId = UUID.randomUUID();
-        jdbc.update(
-                "insert into app_user (id, provider, subject, email) values (?, 'github', ?, null)", userId, subject);
-        jdbc.update("insert into site (id, owner_id, site_key) values (?, ?, ?)", siteId, userId, "key-" + subject);
-        RequestPostProcessor signedIn = oauth2Login()
-                .clientRegistration(registrations.findByRegistrationId("github"))
-                .oauth2User(new DefaultOAuth2User(
-                        AuthorityUtils.createAuthorityList("ROLE_USER"), Map.of("id", subject), "id"));
-        return new Writer(siteId, signedIn);
-    }
 
     private Post draftOf(Writer owner) {
         return posts.saveAndFlush(Post.draft(owner.siteId(), Instant.now().truncatedTo(ChronoUnit.MICROS)));
@@ -440,6 +418,16 @@ class PostTests {
     }
 
     @Test
+    void theDeleteQuestionNeverCutsAnEmojiInHalf() throws Exception {
+        Post post = draftOf(ada);
+        String start = "a".repeat(79) + "😀";
+        mvc.perform(save(ada, post, 0, start + " more", "", "", "")).andExpect(status().isOk());
+
+        mvc.perform(get("/posts/{id}", post.getId()).with(ada.signedIn()))
+                .andExpect(content().string(containsString("Delete “" + start + "…”?")));
+    }
+
+    @Test
     void theEditorShowsTheSavedTextAndTheVersion() throws Exception {
         Post post = draftOf(ada);
         mvc.perform(save(ada, post, 0, "Hello", "Body & more", "a, b", "Short")).andExpect(status().isOk());
@@ -451,6 +439,14 @@ class PostTests {
                 .andExpect(content().string(containsString("value=\"a, b\"")))
                 .andExpect(content().string(containsString("name=\"version\" value=\"1\"")))
                 .andExpect(content().string(containsString("Delete post")));
+    }
+
+    /** With restored text and a fresh version, a save would overwrite newer text without a conflict. */
+    @Test
+    void theBrowserMayNotRestoreOldTextIntoTheEditor() throws Exception {
+        mvc.perform(get("/posts/{id}", draftOf(ada).getId()).with(ada.signedIn()))
+                .andExpect(
+                        content().string(matchesPattern("(?s).*<form id=\"post-form\"[^>]* autocomplete=\"off\".*")));
     }
 
     @Test
@@ -507,7 +503,10 @@ class PostTests {
         for (int i = 0; i < 21; i++) {
             draftOf(ada);
         }
-        mvc.perform(get("/posts").param("page", "9").with(ada.signedIn())).andExpect(redirectedUrl("/posts?page=1"));
+        for (String page : List.of("9", "2147483647")) {
+            mvc.perform(get("/posts").param("page", page).with(ada.signedIn()))
+                    .andExpect(redirectedUrl("/posts?page=1"));
+        }
     }
 
     @Test

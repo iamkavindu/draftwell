@@ -18,6 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 class PostService {
 
     static final int PAGE_SIZE = 20;
+    /** Keeps the row offset within an int, which is all JPA takes. */
+    static final int PAGE_MAX = 1_000_000;
+
     static final int TITLE_MAX = 200;
     static final int BODY_MAX = 100_000;
     static final int EXCERPT_MAX = 300;
@@ -34,33 +37,26 @@ class PostService {
         this.identity = identity;
     }
 
-    private UUID siteId() {
-        return identity.currentAccount()
-                .orElseThrow(() -> new IllegalStateException("No signed-in writer"))
-                .siteId();
-    }
-
     @Transactional(readOnly = true)
     Page<PostSummary> list(int page) {
-        return posts.findSummaries(siteId(), PageRequest.of(Math.max(page, 0), PAGE_SIZE));
+        return posts.findSummaries(identity.currentSiteId(), PageRequest.of(Math.clamp(page, 0, PAGE_MAX), PAGE_SIZE));
     }
 
     @Transactional
     Post create() {
-        return posts.save(Post.draft(siteId(), now()));
+        return posts.save(Post.draft(identity.currentSiteId(), now()));
     }
 
     @Transactional(readOnly = true)
     Post get(UUID id) {
-        return posts.findByIdAndSiteId(id, siteId()).orElseThrow(PostNotFoundException::new);
+        return posts.findByIdAndSiteId(id, identity.currentSiteId()).orElseThrow(PostNotFoundException::new);
     }
 
     /** The status text for a post, comparing it with its public copy. */
     @Transactional(readOnly = true)
     String statusLabel(Post post) {
         Instant republishedAt = published
-                .findByPostIdAndSiteId(post.getId(), siteId())
-                .map(PublishedPost::getRepublishedAt)
+                .findRepublishedAt(post.getId(), identity.currentSiteId())
                 .orElse(null);
         return PostStatus.label(post.getStatus(), post.getUpdatedAt(), republishedAt);
     }
@@ -75,7 +71,7 @@ class PostService {
      */
     @Transactional
     Post save(UUID id, PostForm form) {
-        Post post = posts.findByIdAndSiteId(id, siteId()).orElseThrow(PostNotFoundException::new);
+        Post post = posts.findByIdAndSiteId(id, identity.currentSiteId()).orElseThrow(PostNotFoundException::new);
         if (form.version() == null || form.version() != post.getVersion()) {
             throw new StalePostException();
         }
@@ -133,7 +129,7 @@ class PostService {
      */
     @Transactional
     void delete(UUID id) {
-        if (posts.deleteByIdAndSiteId(id, siteId()) == 0) {
+        if (posts.deleteByIdAndSiteId(id, identity.currentSiteId()) == 0) {
             throw new PostNotFoundException();
         }
     }
@@ -165,7 +161,7 @@ class PostService {
         return tag.length() <= 20 ? tag : tag.substring(0, 20) + "…";
     }
 
-    private static Instant now() {
+    static Instant now() {
         // PostgreSQL keeps microseconds.
         return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }

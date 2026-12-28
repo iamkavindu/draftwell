@@ -16,11 +16,14 @@ final class PostStatus {
     static String label(String status, Instant updatedAt, Instant republishedAt) {
         return switch (status) {
             case PUBLISHED ->
-                republishedAt != null && updatedAt.isAfter(republishedAt)
-                        ? "Published, with changes not yet public"
-                        : "Published";
+                hasChanges(updatedAt, republishedAt) ? "Published, with changes not yet public" : "Published";
             case UNPUBLISHED -> "Unpublished";
             default -> "Draft";
         };
+    }
+
+    /** True if the post was edited after its public copy was written. */
+    static boolean hasChanges(Instant updatedAt, Instant republishedAt) {
+        return republishedAt != null && updatedAt.isAfter(republishedAt);
     }
 }

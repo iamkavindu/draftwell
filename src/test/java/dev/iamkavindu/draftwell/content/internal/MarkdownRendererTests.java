@@ -71,6 +71,14 @@ class MarkdownRendererTests {
     }
 
     @Test
+    void veryDeepNestingDoesNotOverflowTheStack() {
+        String quotes = ">".repeat(PostService.BODY_MAX);
+
+        assertThat(renderer.html(quotes)).contains("<blockquote>");
+        assertThat(renderer.excerpt(quotes)).isEmpty();
+    }
+
+    @Test
     void theExcerptIsPlainTextOfTheFirstParagraphThatHasAny() {
         assertThat(renderer.excerpt("""
                 # Heading

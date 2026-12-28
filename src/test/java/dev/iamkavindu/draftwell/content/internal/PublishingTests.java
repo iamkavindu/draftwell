@@ -5,7 +5,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -30,21 +29,16 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.orm.jpa.EntityManagerFactoryUtils;
-import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** Preview and publishing, through the real security chain and a PostgreSQL container. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class PublishingTests {
-
-    record Writer(UUID siteId, RequestPostProcessor signedIn) {}
 
     record Answer(int status, String redirect, String hxRedirect, String page) {}
 
@@ -68,24 +62,9 @@ class PublishingTests {
 
     @BeforeEach
     void setUp() {
-        jdbc.update("delete from post");
-        jdbc.update("delete from site");
-        jdbc.update("delete from app_user");
-        ada = writer("1001");
-        grace = writer("1002");
-    }
-
-    private Writer writer(String subject) {
-        UUID userId = UUID.randomUUID();
-        UUID siteId = UUID.randomUUID();
-        jdbc.update(
-                "insert into app_user (id, provider, subject, email) values (?, 'github', ?, null)", userId, subject);
-        jdbc.update("insert into site (id, owner_id, site_key) values (?, ?, ?)", siteId, userId, "key-" + subject);
-        RequestPostProcessor signedIn = oauth2Login()
-                .clientRegistration(registrations.findByRegistrationId("github"))
-                .oauth2User(new DefaultOAuth2User(
-                        AuthorityUtils.createAuthorityList("ROLE_USER"), Map.of("id", subject), "id"));
-        return new Writer(siteId, signedIn);
+        Writer.deleteAll(jdbc);
+        ada = Writer.create(jdbc, registrations, "1001");
+        grace = Writer.create(jdbc, registrations, "1002");
     }
 
     // --- helpers -------------------------------------------------------------------------------
@@ -263,7 +242,7 @@ class PublishingTests {
 
         assertThat(answer.status()).isEqualTo(409);
         assertThat(answer.page())
-                .containsPattern("<h1 class=\"preview-title\">New</h1>")
+                .containsPattern("<h1 class=\"preview-title\"[^>]*>New</h1>")
                 .contains("Nothing was published");
         assertThat(tag(answer.page(), "slug")).contains("value=\"my-slug\"");
         assertThat(snapshots()).isZero();
@@ -407,6 +386,25 @@ class PublishingTests {
                 .doesNotContain("<script>x");
         assertThat(tag(page, "slug")).contains("value=\"b-title-b\"");
         assertThat(snapshots()).isZero();
+    }
+
+    @Test
+    void thePreviewOffersToPublishOnlyWhenReadersLackSomething() throws Exception {
+        UUID id = draft(ada, "Title", "body");
+        publish(ada, id, "a");
+        assertThat(send(ada, get("/posts/{id}/preview", id)).page())
+                .contains("Readers have the latest version")
+                .doesNotContain("id=\"publish-form\"");
+
+        save(ada, id, "Title", "edited");
+        assertThat(send(ada, get("/posts/{id}/preview", id)).page())
+                .contains("Publish changes")
+                .doesNotContain("Readers have the latest version");
+
+        unpublish(ada, id);
+        assertThat(send(ada, get("/posts/{id}/preview", id)).page())
+                .contains("id=\"publish-form\"")
+                .doesNotContain("Readers have the latest version");
     }
 
     @Test

@@ -109,6 +109,9 @@ class PostController {
      */
     private static String dialogName(String title) {
         String name = title.isBlank() ? "Untitled" : title.strip();
-        return name.length() <= 80 ? name : name.substring(0, 80) + "…";
+        // Counted in code points, so an emoji is never cut in half.
+        return name.codePointCount(0, name.length()) <= 80
+                ? name
+                : name.substring(0, name.offsetByCodePoints(0, 80)) + "…";
     }
 }

@@ -29,7 +29,7 @@ Chosen for this spec. Change them here before building.
 - Slugs are unique per site. Deleting a post frees its slug.
 
 ### Publish and republish
-- `POST /posts/{id}/publish` with the previewed version and, the first time, the slug. The button says "Publish", or "Publish changes" when the post is already public.
+- `POST /posts/{id}/publish` with the previewed version and, the first time, the slug. The button says "Publish", or "Publish changes" when the post is already public. When nothing changed since the last publish there is no button, and the page says that readers have the latest version.
 - Title and body must not be blank, and the slug must be valid and free. Otherwise: 422, nothing changes, and the message sits by the field. For a blank title or body it links back to the editor.
 - Post edited since the preview was opened: 409, nothing is published, and the page shows the new preview with a message to check it again.
 - A blank excerpt is generated for readers only. The writer's own field stays blank.

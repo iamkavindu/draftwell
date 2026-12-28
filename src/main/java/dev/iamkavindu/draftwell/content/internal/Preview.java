@@ -10,6 +10,7 @@ import java.util.UUID;
  * @param slug the stored slug, or a suggestion before the first publish
  * @param slugFixed true once the post has been published, when the slug can no longer change
  * @param published true while there is a public copy
+ * @param upToDate true if the public copy has everything, so there is nothing to publish
  */
 record Preview(
         UUID postId,
@@ -20,4 +21,5 @@ record Preview(
         String html,
         String slug,
         boolean slugFixed,
-        boolean published) {}
+        boolean published,
+        boolean upToDate) {}
