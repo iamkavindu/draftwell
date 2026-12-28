@@ -18,6 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 class PostService {
 
     static final int PAGE_SIZE = 20;
+    /** Keeps the row offset within an int, which is all JPA takes. */
+    static final int PAGE_MAX = 1_000_000;
+
     static final int TITLE_MAX = 200;
     static final int BODY_MAX = 100_000;
     static final int EXCERPT_MAX = 300;
@@ -42,7 +45,7 @@ class PostService {
 
     @Transactional(readOnly = true)
     Page<PostSummary> list(int page) {
-        return posts.findSummaries(siteId(), PageRequest.of(Math.max(page, 0), PAGE_SIZE));
+        return posts.findSummaries(siteId(), PageRequest.of(Math.clamp(page, 0, PAGE_MAX), PAGE_SIZE));
     }
 
     @Transactional
@@ -58,10 +61,8 @@ class PostService {
     /** The status text for a post, comparing it with its public copy. */
     @Transactional(readOnly = true)
     String statusLabel(Post post) {
-        Instant republishedAt = published
-                .findByPostIdAndSiteId(post.getId(), siteId())
-                .map(PublishedPost::getRepublishedAt)
-                .orElse(null);
+        Instant republishedAt =
+                published.findRepublishedAt(post.getId(), siteId()).orElse(null);
         return PostStatus.label(post.getStatus(), post.getUpdatedAt(), republishedAt);
     }
 

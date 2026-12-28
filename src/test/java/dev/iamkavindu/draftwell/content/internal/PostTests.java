@@ -441,6 +441,16 @@ class PostTests {
     }
 
     @Test
+    void theDeleteQuestionNeverCutsAnEmojiInHalf() throws Exception {
+        Post post = draftOf(ada);
+        String start = "a".repeat(79) + "😀";
+        mvc.perform(save(ada, post, 0, start + " more", "", "", "")).andExpect(status().isOk());
+
+        mvc.perform(get("/posts/{id}", post.getId()).with(ada.signedIn()))
+                .andExpect(content().string(containsString("Delete “" + start + "…”?")));
+    }
+
+    @Test
     void theEditorShowsTheSavedTextAndTheVersion() throws Exception {
         Post post = draftOf(ada);
         mvc.perform(save(ada, post, 0, "Hello", "Body & more", "a, b", "Short")).andExpect(status().isOk());
@@ -516,7 +526,10 @@ class PostTests {
         for (int i = 0; i < 21; i++) {
             draftOf(ada);
         }
-        mvc.perform(get("/posts").param("page", "9").with(ada.signedIn())).andExpect(redirectedUrl("/posts?page=1"));
+        for (String page : List.of("9", "2147483647")) {
+            mvc.perform(get("/posts").param("page", page).with(ada.signedIn()))
+                    .andExpect(redirectedUrl("/posts?page=1"));
+        }
     }
 
     @Test

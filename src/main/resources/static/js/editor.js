@@ -92,10 +92,11 @@
     const question = document.getElementById(`${dialog}-title`);
     document.querySelector(`[commandfor="${dialog}"]`)?.addEventListener('click', () => {
       if (!question) return;
-      let title = form.elements.title.value.trim() || 'Untitled';
+      const title = form.elements.title.value.trim() || 'Untitled';
       // Keep in step with PostController.dialogName.
-      if (title.length > 80) title = `${title.slice(0, 80)}\u2026`;
-      question.textContent = `${verb} \u201C${title}\u201D?`;
+      const characters = [...title]; // whole characters, so an emoji is never cut in half
+      const name = characters.length > 80 ? `${characters.slice(0, 80).join('')}\u2026` : title;
+      question.textContent = `${verb} \u201C${name}\u201D?`;
     });
   }
 
