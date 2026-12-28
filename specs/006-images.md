@@ -21,6 +21,7 @@ Chosen for this spec. Change them here before building.
 ### Adding an image
 - The editor gets an "Add image" button. Pasting an image into the body or dropping one on it does the same.
 - After the upload, `![](media:<id>)` appears at the cursor. The cursor goes between the brackets, and the status line asks for a description. If the writer typed during the upload, the cursor stays with their text.
+- Images added together appear in the order they were chosen, and the cursor goes to the first one. An image is never inserted into the description of another one.
 - The insertion counts as an edit, so autosave picks it up. Undo removes it.
 - Several files are uploaded one after another. Pasted content that also has text is pasted as text.
 - While an upload runs, the status line says so, and leaving the page asks first.
@@ -29,7 +30,9 @@ Chosen for this spec. Change them here before building.
 ### Checking and cleaning
 - The format comes from the file's content. Its name and declared type are ignored.
 - The width and height are read from the header and checked before the picture is decoded. A small file can otherwise expand to fill the memory.
-- The picture is turned upright, shrunk if it is too wide, and written again in the same format. Only the pixels survive, so all metadata is gone. An animated PNG keeps its first frame only.
+- The picture is turned upright, shrunk if it is too wide, and written again in the same format. Only the pixels survive, so all metadata is gone. Colours with a profile are converted to sRGB first, so they look the same.
+- A JPEG with colours for print (CMYK) is refused with that reason.
+- An animated PNG keeps its first frame only.
 
 ### Preview and publishing
 - Preview and publish replace `media:<id>` in images with the full address. Text in code blocks is not touched.
@@ -66,6 +69,7 @@ Unpublishing or deleting a post does not remove its images. Anyone who has an im
 - The app checks the 5 MB itself. Spring's own limit is higher, 10 MB, and only stops far larger files. Set `spring.servlet.multipart.resolve-lazily=true`, so the controller answers 413 for those too. The script checks the size first too, because the server may cut the connection on a much larger file.
 - Thumbnailator enlarges a picture that is smaller than the target. Shrink only if the upright picture is wider than 2000 pixels, then turn it as a separate step: together with a forced size, its rotation is lost.
 - Read the orientation from the file's EXIF segment. Java's metadata reader fails on photos that have it before the JFIF header.
+- Java's PNG reader ignores colour profiles, and Java draws grey with transparency much too bright. Handle both before the picture is stored, and compare pixel values in tests.
 - Java only warns about a JPEG that was cut off, and fills the rest with grey. Refuse the file on that warning.
 
 ### Editor script
@@ -112,6 +116,7 @@ Image library, deleting images, cover images, several sizes and `srcset`, croppi
 `./mvnw clean verify` passes with tests, using SeaweedFS through Testcontainers, for:
 - a JPEG and a PNG are stored and can be read without credentials, with the right type and cache headers
 - a rotated photo comes out upright and without metadata
+- colours stay right: grey with transparency, and a PNG with a colour profile; a CMYK JPEG is refused
 - a wide picture is shrunk to 2000 pixels, and a small one keeps its size
 - refused, with nothing stored: SVG, GIF, text named `.png`, a cut-off file, a file over 5 MB, and a small file that declares more than 25 megapixels
 - uploading signed out or without a CSRF token stores nothing

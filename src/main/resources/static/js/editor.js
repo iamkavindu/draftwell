@@ -153,31 +153,42 @@
     return answer.id;
   }
 
-  // Puts the image at the cursor, and the cursor between the brackets for the description. If the
-  // writer typed during the upload, the cursor stays with their text.
-  function insertImage(id, typing) {
-    let at = bodyUsed ? body.selectionEnd : body.value.length;
-    let markdown = `![](media:${id})`;
-    // Still between the brackets of the image before this one: go past it.
-    const rest = /^\]\(media:[^)]*\)/.exec(body.value.slice(at));
-    if (rest && /!\[[^\]]*$/.test(body.value.slice(0, at))) {
-      at += rest[0].length;
-      markdown = `\n\n${markdown}`;
+  // Where to insert an image. Images added together stay in order, one after the other. Otherwise
+  // it is the cursor, but never inside the description of another image, where it would not show.
+  function imagePlace(previousId) {
+    const text = body.value;
+    const previous = previousId ? text.indexOf(`](media:${previousId})`) : -1;
+    if (previous >= 0) return { at: text.indexOf(')', previous) + 1, afterImage: true };
+    const at = bodyUsed ? body.selectionEnd : text.length;
+    const lineBefore = text.slice(text.lastIndexOf('\n', at - 1) + 1, at);
+    const openImage = lineBefore.replace(/!\[.*?\]\([^)]*\)/g, '').includes('![');
+    const restOfImage = /^.*?\]\([^)\n]*\)/.exec(text.slice(at));
+    if (openImage && restOfImage) return { at: at + restOfImage[0].length, afterImage: true };
+    return { at, afterImage: false };
+  }
+
+  // Puts the cursor between the brackets for the description. With keepCursor, the cursor and the
+  // focus stay where the writer has them.
+  function insertImage(id, previousId, keepCursor) {
+    const { at, afterImage } = imagePlace(previousId);
+    const markdown = `${afterImage ? '\n\n' : ''}![](media:${id})`;
+    const { selectionStart, selectionEnd, selectionDirection, scrollTop } = body;
+    if (!keepCursor) body.focus();
+    let inserted = false;
+    if (document.activeElement === body) {
+      body.setSelectionRange(at, at);
+      // Deprecated, but the only way to insert text that Undo can take back. It fires "input" itself.
+      inserted = document.execCommand('insertText', false, markdown);
     }
-    if (typing && document.activeElement !== body) {
-      // Typing in another field, so the focus stays there.
-      body.setRangeText(markdown, at, at, 'preserve');
-      body.dispatchEvent(new Event('input', { bubbles: true }));
-      return;
-    }
-    body.focus();
-    body.setSelectionRange(at, at);
-    // Deprecated, but the only way to insert text that Undo can take back. It fires "input" itself.
-    if (!document.execCommand('insertText', false, markdown)) {
+    if (!inserted) {
       body.setRangeText(markdown, at, at, 'end');
       body.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    if (!typing) {
+    if (keepCursor) {
+      const moved = (position) => (position > at ? position + markdown.length : position);
+      body.setSelectionRange(moved(selectionStart), moved(selectionEnd), selectionDirection);
+      body.scrollTop = scrollTop;
+    } else {
       const description = at + markdown.indexOf('![') + 2;
       body.setSelectionRange(description, description);
     }
@@ -188,6 +199,7 @@
       imageError.hidden = true;
       imageError.textContent = '';
     }
+    let previousId = null; // of the files added together
     for (const file of files) {
       uploads++;
       imageStatus.textContent = 'Adding image…';
@@ -196,7 +208,9 @@
         let done = '';
         try {
           const id = await upload(file);
-          insertImage(id, edits !== editsBefore);
+          // The first image takes the cursor, unless the writer typed during the upload.
+          insertImage(id, previousId, previousId !== null || edits !== editsBefore);
+          previousId = id;
           done = 'Image added. Describe it between the square brackets.';
         } catch (error) {
           const line = document.createElement('span');
