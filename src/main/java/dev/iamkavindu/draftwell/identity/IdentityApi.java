@@ -3,7 +3,7 @@ package dev.iamkavindu.draftwell.identity;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Public API of the identity module: who is signed in, and which site they own. */
+/** Public API of the identity module: who is signed in, and which site they own or a key names. */
 public interface IdentityApi {
 
     /** The signed-in account for the current request, or empty if nobody is signed in. */
@@ -15,6 +15,9 @@ public interface IdentityApi {
                 .orElseThrow(() -> new IllegalStateException("No signed-in writer"))
                 .siteId();
     }
+
+    /** The site with this public key, or empty if there is none. Needs nobody to be signed in. */
+    Optional<UUID> siteIdOf(String siteKey);
 
     /**
      * The signed-in writer and their site. Exposes no provider or security types.

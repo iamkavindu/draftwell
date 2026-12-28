@@ -1,0 +1,155 @@
+openapi: 3.1.0
+info:
+  title: Draftwell public API
+  version: 1.0.0
+  description: |
+    Read-only access to a site's published posts. There is no sign-in. The site key in the URL says
+    whose posts to read; it is not a secret.
+
+    Behaviour and design notes are in `005-public-api.md`.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+security: []
+tags:
+  - name: Posts
+    description: Published posts of one site
+paths:
+  /api/v1/sites/{siteKey}/posts:
+    parameters:
+      - $ref: '#/components/parameters/SiteKey'
+    get:
+      tags: [Posts]
+      operationId: listPosts
+      summary: List published posts
+      description: |
+        Metadata only, by first publish date, newest first, 20 per page. A site without published posts
+        and a page past the end give an empty `content`.
+      parameters:
+        - name: page
+          in: query
+          description: Page number, starting at 0
+          schema: { type: integer, format: int32, minimum: 0, maximum: 1000000, default: 0 }
+      responses:
+        '200':
+          description: One page of posts
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PostPage' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/sites/{siteKey}/posts/{slug}:
+    parameters:
+      - $ref: '#/components/parameters/SiteKey'
+      - name: slug
+        in: path
+        required: true
+        schema: { type: string }
+        example: hello-world
+    get:
+      tags: [Posts]
+      operationId: getPost
+      summary: Load one published post
+      description: Metadata and sanitized HTML.
+      responses:
+        '200':
+          description: The post
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Post' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  parameters:
+    SiteKey:
+      name: siteKey
+      in: path
+      required: true
+      description: The site key shown on the writer's home page
+      schema: { type: string }
+      example: _yaExampleSiteKey
+  headers:
+    ETag:
+      description: Changes when the answer changes
+      schema: { type: string }
+    CacheControl:
+      description: The answer may be stored, but must be checked again before each use
+      schema: { type: string, const: 'public, no-cache' }
+  responses:
+    NotModified:
+      description: Nothing changed since the answer whose ETag was sent in `If-None-Match`
+    BadRequest:
+      description: The page number is not valid
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: |
+        No such published post or site. An unknown site key, an unknown slug, a draft and an
+        unpublished post are not told apart.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { title: Not Found, status: 404 }
+  schemas:
+    PostSummary:
+      type: object
+      description: The title, excerpt and tags are plain text, not HTML. Escape them when rendering.
+      required: [slug, title, excerpt, tags, publishedAt, updatedAt]
+      properties:
+        slug: { type: string, maxLength: 80, example: hello-world }
+        title: { type: string, maxLength: 200, example: Hello World }
+        excerpt: { type: string, example: Some text. }
+        tags:
+          type: array
+          items: { type: string, maxLength: 50 }
+          example: [java, web]
+        publishedAt:
+          type: string
+          format: date-time
+          description: When the post was first published
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the post was last published
+    Post:
+      allOf:
+        - $ref: '#/components/schemas/PostSummary'
+        - type: object
+          required: [html]
+          properties:
+            html:
+              type: string
+              description: Sanitized HTML, safe to insert into a page
+              example: <p>Some <em>text</em>.</p>
+    PostPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/PostSummary' }
+        page:
+          type: object
+          required: [size, number, totalElements, totalPages]
+          properties:
+            size: { type: integer, format: int64, example: 20 }
+            number: { type: integer, format: int64, example: 0 }
+            totalElements: { type: integer, format: int64, example: 1 }
+            totalPages: { type: integer, format: int64, example: 1 }
+    Problem:
+      type: object
+      description: Problem details, RFC 9457
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }

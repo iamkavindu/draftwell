@@ -35,6 +35,7 @@ Blog content management platform: writers draft in Markdown and publish; externa
 - Schema changes go in new Flyway migrations. Never edit an applied one.
 - Every query for writer data is scoped by the owning site. Test cross-user access.
 - The public API reads published snapshots only.
+- Prefer a published standard or the framework's own convention over a home-made format. An HTTP API starts with an OpenAPI contract next to its spec.
 - Never commit secrets. The only exception is throwaway credentials for local use.
 - Sign-in must work with both GitHub (`prod` profile) and Keycloak (`local` profile). Provider differences stay in configuration and `identity.internal`.
 

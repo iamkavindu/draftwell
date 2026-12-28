@@ -1,5 +1,6 @@
 package dev.iamkavindu.draftwell.content.internal;
 
+import dev.iamkavindu.draftwell.content.ContentApi;
 import dev.iamkavindu.draftwell.identity.IdentityApi;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -18,8 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 class PostService {
 
     static final int PAGE_SIZE = 20;
-    /** Keeps the row offset within an int, which is all JPA takes. */
-    static final int PAGE_MAX = 1_000_000;
 
     static final int TITLE_MAX = 200;
     static final int BODY_MAX = 100_000;
@@ -39,7 +38,8 @@ class PostService {
 
     @Transactional(readOnly = true)
     Page<PostSummary> list(int page) {
-        return posts.findSummaries(identity.currentSiteId(), PageRequest.of(Math.clamp(page, 0, PAGE_MAX), PAGE_SIZE));
+        return posts.findSummaries(
+                identity.currentSiteId(), PageRequest.of(Math.clamp(page, 0, ContentApi.PAGE_MAX), PAGE_SIZE));
     }
 
     @Transactional
