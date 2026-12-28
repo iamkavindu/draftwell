@@ -1,0 +1,13 @@
+{
+  "identities": [
+    {
+      "name": "draftwell",
+      "credentials": [{ "accessKey": "draftwell", "secretKey": "local-only-secret" }],
+      "actions": ["Admin", "Read", "List", "Write"]
+    },
+    {
+      "name": "anonymous",
+      "actions": ["Read:draftwell-media"]
+    }
+  ]
+}

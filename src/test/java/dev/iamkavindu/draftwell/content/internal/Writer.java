@@ -15,6 +15,7 @@ public record Writer(UUID siteId, RequestPostProcessor signedIn) {
 
     public static void deleteAll(JdbcTemplate jdbc) {
         jdbc.update("delete from post");
+        jdbc.update("delete from media");
         jdbc.update("delete from site");
         jdbc.update("delete from app_user");
     }

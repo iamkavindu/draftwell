@@ -39,6 +39,7 @@ class PublishingService {
     Preview preview(UUID id) {
         UUID siteId = identity.currentSiteId();
         Post post = posts.findByIdAndSiteId(id, siteId).orElseThrow(PostNotFoundException::new);
+        MarkdownRenderer.Rendered body = renderer.html(post.getMarkdown(), siteId);
         boolean slugFixed = post.getSlug() != null;
         String slug = slugFixed
                 ? post.getSlug()
@@ -54,7 +55,8 @@ class PublishingService {
                 post.getTitle(),
                 post.getTags(),
                 excerptFor(post),
-                renderer.html(post.getMarkdown()),
+                body.html(),
+                body.imageMissing(),
                 slug,
                 slugFixed,
                 isPublished,
@@ -66,7 +68,8 @@ class PublishingService {
      *
      * @throws PostNotFoundException no such post on this site
      * @throws StalePostException the post changed since the preview was opened
-     * @throws PublishRejectedException blank title or body, or an unusable slug
+     * @throws PublishRejectedException blank title or body, a missing image, or an unusable
+     *     slug
      * @throws org.springframework.dao.DataIntegrityViolationException another post took the slug at
      *     the same moment
      */
@@ -79,7 +82,8 @@ class PublishingService {
             throw new StalePostException();
         }
         String slug = post.getSlug() != null ? post.getSlug() : typedSlug.strip();
-        check(post, siteId, slug);
+        MarkdownRenderer.Rendered body = renderer.html(post.getMarkdown(), siteId);
+        check(post, siteId, slug, body.imageMissing());
 
         // Publishing changes alters nothing on the post itself, so Hibernate would leave the version
         // alone. A save at the same moment could then follow with an edit time from before this
@@ -92,7 +96,7 @@ class PublishingService {
         // published_post is written.
         posts.saveAndFlush(post);
         PublishedPost copy = published.findByPostIdAndSiteId(id, siteId).orElseGet(() -> PublishedPost.of(post));
-        copy.update(post, excerptFor(post), renderer.html(post.getMarkdown()), now);
+        copy.update(post, excerptFor(post), body.html(), now);
         published.save(copy);
     }
 
@@ -109,13 +113,15 @@ class PublishingService {
         post.unpublish();
     }
 
-    private void check(Post post, UUID siteId, String slug) {
+    private void check(Post post, UUID siteId, String slug, boolean imageMissing) {
         Map<String, String> errors = new LinkedHashMap<>();
         if (post.getTitle().isBlank()) {
             errors.put("title", "Add a title before publishing.");
         }
         if (post.getMarkdown().isBlank()) {
             errors.put("body", "Write something in the body before publishing.");
+        } else if (imageMissing) {
+            errors.put("body", "An image in the body cannot be found. Remove it or add it again.");
         }
         if (post.getSlug() == null) {
             if (!Slugs.isValid(slug)) {

@@ -1,5 +1,5 @@
 // The editor's saving behaviour: version refresh for queued saves, "Not saved" messages,
-// and the leave-page warning. htmx itself is configured on the form in posts/editor.html.
+// the leave-page warning, and adding images. htmx itself is configured on the form in posts/editor.html.
 (() => {
   const form = document.getElementById('post-form');
   if (!form) return;
@@ -108,8 +108,135 @@
     });
   }
 
+  // --- images ---
+
+  const body = form.elements.markdown;
+  const imageInput = document.getElementById('image-file');
+  const imageStatus = document.getElementById('image-status');
+  const imageError = document.getElementById('image-error');
+  const IMAGE_BYTES_MAX = 5 * 1024 * 1024; // as in ImageCleaner
+
+  let uploads = 0; // files waiting or on their way
+  let queue = Promise.resolve();
+  let bodyUsed = false; // before the first click there is no cursor, and an image goes to the end
+
+  body.addEventListener('focus', () => {
+    bodyUsed = true;
+  });
+
+  // Returns the id, or throws an Error with a message for the writer.
+  async function upload(file) {
+    if (file.size > IMAGE_BYTES_MAX) {
+      throw new Error('The image is larger than 5 MB. Make it smaller and try again.');
+    }
+    const data = new FormData();
+    data.set('file', file);
+    let response;
+    try {
+      response = await fetch(imageInput.dataset.upload, {
+        method: 'POST',
+        body: data,
+        headers: { 'X-CSRF-TOKEN': form.elements._csrf.value },
+        redirect: 'manual',
+      });
+    } catch {
+      throw new Error('Check your connection and try again.');
+    }
+    if (response.type === 'opaqueredirect') {
+      throw new Error('You are signed out. Copy your text before you sign in again.');
+    }
+    if (response.status === 403) {
+      throw new Error('This page is out of date. Copy your text, then reload the page.');
+    }
+    const answer = await response.json().catch(() => ({}));
+    if (!response.ok || !answer.id) throw new Error(answer.detail ?? 'Try again.');
+    return answer.id;
+  }
+
+  // Puts the image at the cursor, and the cursor between the brackets for the description. If the
+  // writer typed during the upload, the cursor stays with their text.
+  function insertImage(id, typing) {
+    let at = bodyUsed ? body.selectionEnd : body.value.length;
+    let markdown = `![](media:${id})`;
+    // Still between the brackets of the image before this one: go past it.
+    const rest = /^\]\(media:[^)]*\)/.exec(body.value.slice(at));
+    if (rest && /!\[[^\]]*$/.test(body.value.slice(0, at))) {
+      at += rest[0].length;
+      markdown = `\n\n${markdown}`;
+    }
+    if (typing && document.activeElement !== body) {
+      // Typing in another field, so the focus stays there.
+      body.setRangeText(markdown, at, at, 'preserve');
+      body.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    body.focus();
+    body.setSelectionRange(at, at);
+    // Deprecated, but the only way to insert text that Undo can take back. It fires "input" itself.
+    if (!document.execCommand('insertText', false, markdown)) {
+      body.setRangeText(markdown, at, at, 'end');
+      body.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (!typing) {
+      const description = at + markdown.indexOf('![') + 2;
+      body.setSelectionRange(description, description);
+    }
+  }
+
+  function addImages(files) {
+    if (uploads === 0) {
+      imageError.hidden = true;
+      imageError.textContent = '';
+    }
+    for (const file of files) {
+      uploads++;
+      imageStatus.textContent = 'Adding image…';
+      queue = queue.then(async () => {
+        const editsBefore = edits;
+        let done = '';
+        try {
+          const id = await upload(file);
+          insertImage(id, edits !== editsBefore);
+          done = 'Image added. Describe it between the square brackets.';
+        } catch (error) {
+          const line = document.createElement('span');
+          line.textContent = `Not added: ${file.name}. ${error.message}`;
+          imageError.append(line);
+          imageError.hidden = false;
+        }
+        uploads--;
+        if (uploads === 0) imageStatus.textContent = done;
+      });
+    }
+  }
+
+  document.getElementById('add-image').addEventListener('click', () => imageInput.click());
+
+  imageInput.addEventListener('change', () => {
+    addImages([...imageInput.files]);
+    imageInput.value = ''; // so the same file can be chosen again
+  });
+
+  body.addEventListener('paste', (event) => {
+    const files = [...event.clipboardData.files];
+    // Text copied from a word processor often comes with a picture of itself.
+    if (files.length === 0 || event.clipboardData.getData('text/plain')) return;
+    event.preventDefault();
+    addImages(files);
+  });
+
+  // Anywhere on the page: the browser would otherwise open the file in place of the editor.
+  document.addEventListener('dragover', (event) => {
+    if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+  });
+  document.addEventListener('drop', (event) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    addImages([...event.dataTransfer.files]);
+  });
+
   window.addEventListener('beforeunload', (event) => {
-    if (leaving || edits <= savedEdits) return;
+    if (leaving || (edits <= savedEdits && uploads === 0)) return;
     event.preventDefault();
     event.returnValue = '';
   });

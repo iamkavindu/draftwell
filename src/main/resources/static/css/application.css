@@ -145,7 +145,9 @@
 
 /* A problem needs more words than "Saved", so it gets a line of its own under the bar. */
 #save-status:has([role="alert"]),
-#save-error {
+#save-error,
+#image-status:not(:empty),
+#image-error {
   order: 1;
   flex-basis: 100%;
 }
@@ -408,3 +410,6 @@
 }
 
 .preview .alert { margin-block-end: 1rem; }
+
+/* One line for each image that failed. A file name may have no place to break. */
+#image-error span { display: block; overflow-wrap: anywhere; }

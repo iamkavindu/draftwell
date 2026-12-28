@@ -11,7 +11,7 @@ Chosen for this spec. Change them here before building.
 | Slug | up to 80 characters: `a-z`, `0-9` and single hyphens |
 | Generated excerpt | first paragraph, cut at a word to 200 characters |
 | Raw HTML in Markdown | shown as text, not rendered |
-| Images | `http` and `https` links only, until uploads exist |
+| Images | `http` and `https` links, and uploaded images (`specs/006-images.md`) |
 | Publish date | the first publish, kept when republishing or publishing again after a takedown |
 | Deleting a published post | allowed, and takes it down at once |
 

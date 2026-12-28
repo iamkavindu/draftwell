@@ -35,7 +35,7 @@ Publishing to a portfolio or blog site should not require writing posts inside t
 ### Images
 - Upload from the editor and reference in Markdown.
 - Served through a CDN.
-- Type and size checked, metadata stripped, SVG rejected.
+- JPEG and PNG only. Limits are set in `specs/006-images.md`. Metadata is stripped.
 
 ## Not in scope for now
 - Google sign-in, Keycloak in production, writer profiles
@@ -50,15 +50,16 @@ Publishing to a portfolio or blog site should not require writing posts inside t
 2. Sign-in (GitHub and local Keycloak) and site creation
 3. Drafts (spec 003), then publishing (spec 004)
 4. Public API
-5. Images
+5. Images (spec 006)
+6. First release: the steps below
 
-Milestones 1 to 4 (specs 001 to 005) are built. Next: the release steps below, then milestone 5.
+Milestones 1 to 5 (specs 001 to 006) are built. Next: the release.
 
 ## Done for the first release
-The owner can sign in, write, publish, and see the post on their portfolio site through the API. Milestones 1 to 4 and the steps below cover this.
+The owner can sign in, write, publish, and see the post on their portfolio site through the API. Milestones 1 to 5 and the steps below cover this.
 
-Before release: choose hosting, set up HTTPS sign-in and automatic database backups, and test one restore. Then check that the real portfolio lists the posts and shows one from the deployed API.
+Before release: choose hosting, set up Cloudflare R2 with its domain, register the GitHub OAuth app and check a real sign-in over HTTPS, set up automatic database backups, and test one restore. Then check that the real portfolio lists the posts and shows one from the deployed API.
 
 ## Open questions
 - Hosting provider
-- Maximum image size
+- A domain for images: Cloudflare R2 needs one on Cloudflare for its CDN

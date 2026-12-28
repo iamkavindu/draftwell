@@ -20,6 +20,11 @@
     <sl:alert-description>The post was edited after you opened the preview. This is the new version. Check it and publish again.</sl:alert-description>
   </sl:alert>
 
+  <sl:alert th:if="${preview.imageMissing and errors['body'] == null}" variant="warning" role="alert">
+    <sl:alert-title>An image is missing</sl:alert-title>
+    <sl:alert-description>An image in the body cannot be found. Go back to the editor, and remove it or add it again.</sl:alert-description>
+  </sl:alert>
+
   <article>
     <h1 class="preview-title" dir="auto" th:text="${#strings.isEmpty(#strings.trim(preview.title))} ? 'Untitled' : ${preview.title}">Title</h1>
     <p class="field-error" id="title-error" th:if="${errors['title'] != null}">
