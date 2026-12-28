@@ -13,7 +13,7 @@
 
   <sl:alert th:if="${stale != null and preview.published}" variant="warning" role="alert">
     <sl:alert-title>This post is already public</sl:alert-title>
-    <sl:alert-description>It was edited or published after you opened the preview, so this request changed nothing. This is the current version. Check it, and publish again if readers should get it.</sl:alert-description>
+    <sl:alert-description>It was edited or published after you opened the preview, so this request changed nothing.<th:block th:unless="${preview.upToDate}"> This is the current version. Check it, and publish again if readers should get it.</th:block></sl:alert-description>
   </sl:alert>
   <sl:alert th:if="${stale != null and !preview.published}" variant="warning" role="alert">
     <sl:alert-title>Nothing was published</sl:alert-title>
@@ -40,9 +40,11 @@
     </div>
   </article>
 
-  <form id="publish-form" class="preview-publish" th:action="@{/posts/{id}/publish(id=${preview.postId})}" method="post" novalidate>
+  <div class="preview-publish">
+  <p class="preview-slug" th:if="${preview.slugFixed}">Slug: <code th:text="${preview.slug}">my-post</code></p>
+  <p class="preview-current" th:if="${preview.upToDate}">Readers have the latest version.</p>
+  <form id="publish-form" th:unless="${preview.upToDate}" th:action="@{/posts/{id}/publish(id=${preview.postId})}" method="post" novalidate>
     <input type="hidden" name="version" th:value="${preview.version}"/>
-    <p class="preview-slug" th:if="${preview.slugFixed}">Slug: <code th:text="${preview.slug}">my-post</code></p>
     <sl:field for="slug" th:unless="${preview.slugFixed}"
               th:attr="data-invalid=${errors['slug'] != null ? 'true' : null}">
       <sl:field-label>Slug</sl:field-label>
@@ -54,6 +56,7 @@
     </sl:field>
     <sl:button type="submit" th:text="${preview.published} ? 'Publish changes' : 'Publish'">Publish</sl:button>
   </form>
+  </div>
 </div>
 </body>
 </html>

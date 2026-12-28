@@ -43,6 +43,11 @@ class PublishingService {
         String slug = slugFixed
                 ? post.getSlug()
                 : Slugs.suggest(post.getTitle(), s -> posts.existsBySiteIdAndSlug(siteId, s));
+        boolean isPublished = PostStatus.PUBLISHED.equals(post.getStatus());
+        boolean upToDate = isPublished
+                && !PostStatus.hasChanges(
+                        post.getUpdatedAt(),
+                        published.findRepublishedAt(id, siteId).orElse(null));
         return new Preview(
                 post.getId(),
                 post.getVersion(),
@@ -52,7 +57,8 @@ class PublishingService {
                 renderer.html(post.getMarkdown()),
                 slug,
                 slugFixed,
-                PostStatus.PUBLISHED.equals(post.getStatus()));
+                isPublished,
+                upToDate);
     }
 
     /**

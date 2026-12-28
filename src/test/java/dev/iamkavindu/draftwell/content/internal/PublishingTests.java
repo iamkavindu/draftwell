@@ -389,6 +389,25 @@ class PublishingTests {
     }
 
     @Test
+    void thePreviewOffersToPublishOnlyWhenReadersLackSomething() throws Exception {
+        UUID id = draft(ada, "Title", "body");
+        publish(ada, id, "a");
+        assertThat(send(ada, get("/posts/{id}/preview", id)).page())
+                .contains("Readers have the latest version")
+                .doesNotContain("id=\"publish-form\"");
+
+        save(ada, id, "Title", "edited");
+        assertThat(send(ada, get("/posts/{id}/preview", id)).page())
+                .contains("Publish changes")
+                .doesNotContain("Readers have the latest version");
+
+        unpublish(ada, id);
+        assertThat(send(ada, get("/posts/{id}/preview", id)).page())
+                .contains("id=\"publish-form\"")
+                .doesNotContain("Readers have the latest version");
+    }
+
+    @Test
     void anotherWritersPostIs404AndUnchanged() throws Exception {
         UUID id = draft(grace, "Hers", "body");
         publish(grace, id, "hers");

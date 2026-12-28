@@ -373,6 +373,8 @@
 
 .preview-publish .field { margin-block-end: 1rem; }
 
+.preview-current { color: var(--muted-foreground); }
+
 .preview-slug {
   margin-block-end: 1rem;
 }
