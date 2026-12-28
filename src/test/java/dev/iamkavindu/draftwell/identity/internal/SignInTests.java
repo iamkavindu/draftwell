@@ -11,6 +11,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -233,6 +234,12 @@ class SignInTests {
                 .extracting(Object::toString)
                 .asString()
                 .doesNotContain(path);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/js/editor.js", "/webjars/htmx.org/dist/htmx.min.js"})
+    void browsersMayKeepStaticFiles(String path) throws Exception {
+        mvc.perform(get(path)).andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-cache"));
     }
 
     @Test
