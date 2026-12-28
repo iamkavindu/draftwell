@@ -36,7 +36,7 @@
       <tbody>
         <tr th:each="post : ${posts.content}" th:attr="data-status=${post.statusLabel}">
           <td>
-            <a class="post-title" th:href="@{/posts/{id}(id=${post.id})}"
+            <a class="post-title" dir="auto" th:href="@{/posts/{id}(id=${post.id})}"
                th:text="${post.displayTitle}" th:title="${post.displayTitle}">Title</a>
           </td>
           <td><sl:badge variant="secondary" th:text="${post.statusLabel}">Draft</sl:badge></td>

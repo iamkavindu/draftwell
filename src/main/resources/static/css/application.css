@@ -50,6 +50,11 @@
   .editor textarea:is([name="title"], [name="markdown"]) {
     resize: none;
   }
+
+  /* The box always fits the title. Rounding can leave a pixel over, which showed a scrollbar. */
+  .editor textarea[name="title"] {
+    overflow-y: hidden;
+  }
 }
 
 .editor textarea[name="markdown"] {
@@ -151,6 +156,8 @@
 }
 
 .editor-actions {
+  /* The bar's muted colour would make Preview look disabled. */
+  color: var(--foreground);
   display: flex;
   gap: 0.5rem;
 }
@@ -187,6 +194,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* A right-to-left title reads correctly but stays in the column. */
+  text-align: left;
 }
 
 /* On a narrow screen three columns leave no room for the title. It gets a line of its own, with
@@ -257,6 +266,18 @@
   padding: 1rem;
 }
 
+/* The sign-in card and the error text. Without a width they shrink to their content. */
+.bare-main > #page-content {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.sign-in {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 .error-page {
   text-align: center;
 }
@@ -282,6 +303,12 @@
   max-width: 48rem;
   margin-inline: auto;
   overflow-wrap: anywhere;
+}
+
+/* Lines the arrow up with the text: 0.625rem is the button's own padding. */
+.preview-back {
+  margin-block-end: 1rem;
+  margin-inline-start: -0.625rem;
 }
 
 .preview-title {
@@ -373,6 +400,7 @@
 
 .preview-publish .field { margin-block-end: 1rem; }
 
+.preview-empty,
 .preview-current { color: var(--muted-foreground); }
 
 .preview-slug {

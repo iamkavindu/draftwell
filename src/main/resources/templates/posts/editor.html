@@ -32,21 +32,21 @@
     <sl:field-group>
       <sl:field th:field="*{title}">
         <sl:field-label class="sr-only">Title</sl:field-label>
-        <sl:textarea rows="1" autocomplete="off" placeholder="Title"/>
+        <sl:textarea rows="1" dir="auto" autocomplete="off" placeholder="Title"/>
       </sl:field>
       <sl:field th:field="*{markdown}">
         <sl:field-label class="sr-only">Body, in Markdown</sl:field-label>
-        <sl:textarea rows="18" spellcheck="true" placeholder="Write in Markdown"/>
+        <sl:textarea rows="18" dir="auto" spellcheck="true" placeholder="Write in Markdown"/>
       </sl:field>
       <sl:field th:field="*{tags}">
         <sl:field-label>Tags</sl:field-label>
         <sl:field-description>Separate tags with commas.</sl:field-description>
-        <sl:input autocomplete="off"/>
+        <sl:input dir="auto" autocomplete="off"/>
       </sl:field>
       <sl:field th:field="*{excerpt}">
         <sl:field-label>Excerpt</sl:field-label>
         <sl:field-description>A short summary for readers.</sl:field-description>
-        <sl:textarea rows="3"/>
+        <sl:textarea rows="3" dir="auto"/>
       </sl:field>
     </sl:field-group>
   </form>

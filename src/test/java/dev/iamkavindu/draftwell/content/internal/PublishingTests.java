@@ -242,7 +242,7 @@ class PublishingTests {
 
         assertThat(answer.status()).isEqualTo(409);
         assertThat(answer.page())
-                .containsPattern("<h1 class=\"preview-title\">New</h1>")
+                .containsPattern("<h1 class=\"preview-title\"[^>]*>New</h1>")
                 .contains("Nothing was published");
         assertThat(tag(answer.page(), "slug")).contains("value=\"my-slug\"");
         assertThat(snapshots()).isZero();
