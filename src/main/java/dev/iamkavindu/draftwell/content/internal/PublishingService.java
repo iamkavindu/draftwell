@@ -4,7 +4,6 @@ import dev.iamkavindu.draftwell.identity.IdentityApi;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -36,15 +35,9 @@ class PublishingService {
         this.entityManager = entityManager;
     }
 
-    private UUID siteId() {
-        return identity.currentAccount()
-                .orElseThrow(() -> new IllegalStateException("No signed-in writer"))
-                .siteId();
-    }
-
     @Transactional(readOnly = true)
     Preview preview(UUID id) {
-        UUID siteId = siteId();
+        UUID siteId = identity.currentSiteId();
         Post post = posts.findByIdAndSiteId(id, siteId).orElseThrow(PostNotFoundException::new);
         boolean slugFixed = post.getSlug() != null;
         String slug = slugFixed
@@ -73,7 +66,7 @@ class PublishingService {
      */
     @Transactional
     void publish(UUID id, long version, String typedSlug) {
-        UUID siteId = siteId();
+        UUID siteId = identity.currentSiteId();
         // Locked, so an unpublish at the same moment waits, and then removes the copy written here.
         Post post = posts.lockByIdAndSiteId(id, siteId).orElseThrow(PostNotFoundException::new);
         if (version != post.getVersion()) {
@@ -87,7 +80,7 @@ class PublishingService {
         // publish, and its text would count as public. With a new version it reports a conflict.
         entityManager.lock(post, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
 
-        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        Instant now = PostService.now();
         post.publish(slug, now);
         // The post first: a slug claimed at the same moment then breaks post_site_slug_key, before
         // published_post is written.
@@ -100,7 +93,7 @@ class PublishingService {
     /** Removes the public copy. A post that is not public is left as it is. */
     @Transactional
     void unpublish(UUID id) {
-        UUID siteId = siteId();
+        UUID siteId = identity.currentSiteId();
         // Locked, so a save running at the same moment waits and then reports a conflict.
         Post post = posts.lockByIdAndSiteId(id, siteId).orElseThrow(PostNotFoundException::new);
         if (!PostStatus.PUBLISHED.equals(post.getStatus())) {

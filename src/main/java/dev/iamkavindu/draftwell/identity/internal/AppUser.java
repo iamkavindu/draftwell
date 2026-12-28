@@ -35,8 +35,4 @@ class AppUser {
     UUID getId() {
         return id;
     }
-
-    String getEmail() {
-        return email;
-    }
 }
