@@ -16,12 +16,12 @@ A quiet writing tool. The writer's text is the most prominent thing on the scree
 - Every signed-in page shares one shell: a header with the app name, the main links, the theme toggle and the user menu. Use the header layout in Shadleaf's `components/application-shell.md`.
 - One column, centred. Lists up to 64rem wide, the editor and forms up to 48rem.
 - One `h1` per page. The page's main action sits beside it.
-- Works from 320px wide and at 200% zoom, with no sideways scrolling.
+- Works from 320px wide and at 200% zoom, with no sideways scrolling except wide tables and code in the preview.
 
 ## Behaviour
 - One primary button per page. Destructive buttons use the `destructive` variant and never sit next to the primary one.
 - Anything that cannot be undone asks first, in an `sl:alert-dialog` that names the item. The confirm button says what happens ("Delete post", not "OK").
-- Field errors show next to the field. What the user typed is never cleared.
+- Field errors show next to the field. The editor instead names the field in its save status. What the user typed is never cleared.
 - Save state appears in one fixed place, announced with `role="status"`. Failures use `role="alert"` and stay until resolved.
 - Status is always shown as text, never by colour alone.
 - Empty lists say what goes there and offer the action that fills them.
@@ -44,4 +44,4 @@ This file and `.claude/rules/shadleaf.md` win over any skill.
 | `hallmark` | No. It brings its own themes, tokens and stylesheet, and is built mainly for new websites. |
 | Emil's other skills | No. They are mostly about animation, gestures, React and mobile apps. |
 
-The two skipped ones suit a public landing page, if Draftwell gets one.
+`design-taste-frontend` and `hallmark` suit a public landing page, if Draftwell gets one.

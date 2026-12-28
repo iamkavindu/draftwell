@@ -30,7 +30,7 @@ Nothing for local development. For the GitHub check at the end:
   - `./keycloak` mounted read-only at `/opt/keycloak/data/import`
   - no data volume
 - `keycloak/draftwell-realm.json` is provided. It defines the realm, the client and three users whose passwords equal their usernames: `writer1` and `writer2` (allowed) and `outsider` (not allowed). Their IDs are fixed so the allowlist can be committed.
-- Keycloak skips the import if the realm exists. After editing the file, run `docker compose rm -sf keycloak` and start again.
+- Keycloak skips the import if the realm exists. After editing the file, run `docker compose rm -sf keycloak`, then `docker compose up -d keycloak`. Wait until it is up before starting the app.
 
 ## Design
 - Code lives in `identity`; security configuration and persistence in `identity.internal`.
