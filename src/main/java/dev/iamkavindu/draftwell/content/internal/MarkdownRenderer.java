@@ -29,7 +29,12 @@ class MarkdownRenderer {
     static final int EXCERPT_LENGTH = 200;
 
     private static final List<Extension> EXTENSIONS = List.of(TablesExtension.create());
-    private static final Parser PARSER = Parser.builder().extensions(EXTENSIONS).build();
+
+    // The limit on nested quotes and lists stops a long row of ">" from overflowing the stack.
+    // shortcut: a wide table with short rows can still grow to many times its size, cap the output
+    // before opening registration to writers nobody knows.
+    private static final Parser PARSER =
+            Parser.builder().extensions(EXTENSIONS).maxOpenBlockParsers(100).build();
     private static final HtmlRenderer HTML =
             HtmlRenderer.builder().extensions(EXTENSIONS).escapeHtml(true).build();
 
