@@ -69,6 +69,9 @@
     if (status === 409 || status === 422) return;
     if (status === 401) {
       showError('Not saved: you are signed out. Copy your text before you sign in again.');
+    } else if (status === 403) {
+      // Signed in again in another tab: this page still has the old CSRF token.
+      showError('Not saved: this page is out of date. Copy your text, then reload the page.');
     } else if (status === 404) {
       showError('Not saved: this post was deleted');
     } else {

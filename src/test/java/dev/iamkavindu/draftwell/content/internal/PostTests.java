@@ -2,6 +2,7 @@ package dev.iamkavindu.draftwell.content.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
@@ -451,6 +452,14 @@ class PostTests {
                 .andExpect(content().string(containsString("value=\"a, b\"")))
                 .andExpect(content().string(containsString("name=\"version\" value=\"1\"")))
                 .andExpect(content().string(containsString("Delete post")));
+    }
+
+    /** With restored text and a fresh version, a save would overwrite newer text without a conflict. */
+    @Test
+    void theBrowserMayNotRestoreOldTextIntoTheEditor() throws Exception {
+        mvc.perform(get("/posts/{id}", draftOf(ada).getId()).with(ada.signedIn()))
+                .andExpect(
+                        content().string(matchesPattern("(?s).*<form id=\"post-form\"[^>]* autocomplete=\"off\".*")));
     }
 
     @Test

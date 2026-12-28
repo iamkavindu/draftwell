@@ -7,7 +7,9 @@
 </head>
 <body>
 <div id="page-content" class="editor">
-  <form id="post-form" th:object="${form}" th:action="@{/posts/{id}(id=${postId})}" method="post" novalidate
+  <!--/* autocomplete="off": otherwise Back can restore old text next to the newest version number, and
+       the next save would overwrite newer text without a conflict. */-->
+  <form id="post-form" autocomplete="off" th:object="${form}" th:action="@{/posts/{id}(id=${postId})}" method="post" novalidate
         hx:post="@{/posts/{id}(id=${postId})}" hx-trigger="submit, input delay:2s" hx-sync="this:queue last"
         hx-target="#save-status" hx-swap="innerHTML"
         hx-status:4xx="swap:none" hx-status:5xx="swap:none"
