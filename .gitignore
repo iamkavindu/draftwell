@@ -34,3 +34,6 @@ build/
 
 CLAUDE.local.md
 .env
+
+### Review documents from EGM, kept locally ###
+/egm-reports/

@@ -1,6 +1,12 @@
 package dev.iamkavindu.draftwell.content.internal;
 
+import dev.iamkavindu.draftwell.media.MediaApi;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import org.commonmark.Extension;
 import org.commonmark.ext.gfm.tables.TablesExtension;
@@ -27,6 +33,9 @@ import org.springframework.stereotype.Component;
 class MarkdownRenderer {
 
     static final int EXCERPT_LENGTH = 200;
+
+    /** How an uploaded image is written in Markdown: this and its id. */
+    private static final String MEDIA = "media:";
 
     private static final List<Extension> EXTENSIONS = List.of(TablesExtension.create());
 
@@ -65,8 +74,56 @@ class MarkdownRenderer {
             .onElements("th", "td")
             .toFactory();
 
-    String html(String markdown) {
-        return POLICY.sanitize(HTML.render(PARSER.parse(markdown)));
+    private final MediaApi media;
+
+    MarkdownRenderer(MediaApi media) {
+        this.media = media;
+    }
+
+    /**
+     * @param html safe HTML
+     * @param imageMissing true if the text has an uploaded image that the site does not have
+     */
+    record Rendered(String html, boolean imageMissing) {}
+
+    /** Uploaded images get their public address, if they belong to the site. */
+    Rendered html(String markdown, UUID siteId) {
+        Node document = PARSER.parse(markdown);
+        boolean imageMissing = !addressImages(document, siteId);
+        return new Rendered(POLICY.sanitize(HTML.render(document)), imageMissing);
+    }
+
+    /** False if an image was not found. It keeps its {@code media:} address, which the sanitizer drops. */
+    private boolean addressImages(Node document, UUID siteId) {
+        List<Image> images = new ArrayList<>();
+        document.accept(new AbstractVisitor() {
+            @Override
+            public void visit(Image image) {
+                if (image.getDestination().startsWith(MEDIA)) {
+                    images.add(image);
+                }
+                visitChildren(image);
+            }
+        });
+        Map<Image, UUID> ids = new HashMap<>();
+        for (Image image : images) {
+            try {
+                ids.put(image, UUID.fromString(image.getDestination().substring(MEDIA.length())));
+            } catch (IllegalArgumentException e) {
+                // Not an id, so there is no such image.
+            }
+        }
+        Map<UUID, String> addresses = media.addresses(siteId, Set.copyOf(ids.values()));
+        boolean allFound = true;
+        for (Image image : images) {
+            String address = ids.containsKey(image) ? addresses.get(ids.get(image)) : null;
+            if (address == null) {
+                allFound = false;
+            } else {
+                image.setDestination(address);
+            }
+        }
+        return allFound;
     }
 
     /**

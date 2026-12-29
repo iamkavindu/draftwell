@@ -46,3 +46,5 @@ Blog content management platform: writers draft in Markdown and publish; externa
 - Use `@MockitoBean`, not `@MockBean`.
 - PostgreSQL 18 Docker volumes mount at `/var/lib/postgresql`.
 - To empty the local database: stop the app, then `docker compose rm -sfv postgres && docker compose up -d postgres`. The second command is needed because Spring Boot starts no Compose service while another one, such as Keycloak, is running. Flyway rebuilds the schema when the app starts.
+- To also remove the local images, do the same with `seaweedfs`. Emptying only the database leaves their files behind, which is harmless.
+- If uploads fail locally after pulling a change to `compose.yaml`, run `docker compose up -d` once. Spring Boot does not start a new service while others are running.

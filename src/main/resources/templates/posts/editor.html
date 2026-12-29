@@ -27,6 +27,8 @@
         <sl:button type="submit" name="then" value="preview" variant="outline">Preview</sl:button>
       </div>
       <p id="save-error" role="alert" hidden></p>
+      <p id="image-status" role="status"></p>
+      <p id="image-error" role="alert" hidden></p>
     </div>
     <p class="post-status">Status: <span id="post-status" th:text="${statusLabel}">Draft</span></p>
     <sl:field-group>
@@ -34,6 +36,12 @@
         <sl:field-label class="sr-only">Title</sl:field-label>
         <sl:textarea rows="1" dir="auto" autocomplete="off" placeholder="Title"/>
       </sl:field>
+      <div>
+        <sl:button id="add-image" variant="outline" size="sm">
+          <sl:slot name="icon-start"><sl:icon name="image"/></sl:slot>
+          Add image
+        </sl:button>
+      </div>
       <sl:field th:field="*{markdown}">
         <sl:field-label class="sr-only">Body, in Markdown</sl:field-label>
         <sl:textarea rows="18" dir="auto" spellcheck="true" placeholder="Write in Markdown"/>
@@ -50,6 +58,10 @@
       </sl:field>
     </sl:field-group>
   </form>
+
+  <!--/* Outside the form: choosing a file is not an edit, and the file must not be sent with a save. */-->
+  <input type="file" id="image-file" accept="image/jpeg,image/png" multiple hidden aria-label="Images"
+         th:attr="data-upload=@{/media}"/>
 
   <div class="danger-zone">
     <sl:button th:if="${published}" variant="outline" commandfor="unpublish-post" command="show-modal">Unpublish</sl:button>

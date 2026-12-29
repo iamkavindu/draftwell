@@ -17,3 +17,10 @@ services:
       - '127.0.0.1:8081:8080'
     volumes:
       - './keycloak:/opt/keycloak/data/import:ro'
+  seaweedfs:
+    image: 'chrislusf/seaweedfs:4.59'
+    command: 'server -dir=/data -s3 -s3.config=/etc/seaweedfs/s3.json'
+    ports:
+      - '127.0.0.1:8333:8333'
+    volumes:
+      - './seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro'

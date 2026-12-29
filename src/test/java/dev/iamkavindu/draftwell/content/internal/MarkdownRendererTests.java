@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.UUID;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.xpath.XPathFactory;
 import org.junit.jupiter.api.Test;
@@ -11,11 +13,21 @@ import org.junit.jupiter.api.Test;
 /** Compares parsed HTML: the sanitizer rewrites some characters. */
 class MarkdownRendererTests {
 
-    private final MarkdownRenderer renderer = new MarkdownRenderer();
+    private static final UUID SITE = UUID.randomUUID();
+    private static final UUID IMAGE = UUID.randomUUID();
+
+    private final MarkdownRenderer renderer = new MarkdownRenderer((siteId, ids) -> {
+        assertThat(siteId).isEqualTo(SITE);
+        return ids.contains(IMAGE) ? Map.of(IMAGE, "https://img.example/a.png") : Map.of();
+    });
+
+    private MarkdownRenderer.Rendered render(String markdown) {
+        return renderer.html(markdown, SITE);
+    }
 
     /** The sanitizer writes well-formed markup, so the JDK's XML parser can read it. */
     private String read(String markdown, String xpath) throws Exception {
-        String xml = "<body>" + renderer.html(markdown) + "</body>";
+        String xml = "<body>" + render(markdown).html() + "</body>";
         var document = DocumentBuilderFactory.newInstance()
                 .newDocumentBuilder()
                 .parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
@@ -71,10 +83,35 @@ class MarkdownRendererTests {
     }
 
     @Test
+    void anUploadedImageGetsItsAddress() throws Exception {
+        String markdown = """
+        ![A cat](media:%1$s "Cat") and [![inside a link](media:%1$s)](/x)
+
+        `![](media:%1$s)`
+        """.formatted(IMAGE);
+
+        assertThat(render(markdown).imageMissing()).isFalse();
+        assertThat(read(markdown, "//img[@alt='A cat'][@title='Cat']/@src")).isEqualTo("https://img.example/a.png");
+        assertThat(read(markdown, "//a/img/@src")).isEqualTo("https://img.example/a.png");
+        assertThat(read(markdown, "//code")).isEqualTo("![](media:" + IMAGE + ")");
+    }
+
+    @Test
+    void anImageThatIsNotThereIsReported() throws Exception {
+        for (String id : new String[] {UUID.randomUUID().toString(), "cat.png", ""}) {
+            String markdown = "![a](media:" + id + ") ![b](media:" + IMAGE + ")";
+
+            assertThat(render(markdown).imageMissing()).as(id).isTrue();
+            assertThat(read(markdown, "count(//@src)")).isEqualTo("1");
+        }
+        assertThat(render("![a](https://example.com/a.png)").imageMissing()).isFalse();
+    }
+
+    @Test
     void veryDeepNestingDoesNotOverflowTheStack() {
         String quotes = ">".repeat(PostService.BODY_MAX);
 
-        assertThat(renderer.html(quotes)).contains("<blockquote>");
+        assertThat(render(quotes).html()).contains("<blockquote>");
         assertThat(renderer.excerpt(quotes)).isEmpty();
     }
 
